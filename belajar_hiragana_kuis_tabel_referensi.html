@@ -1,0 +1,1894 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>KanaMaster - Belajar Hiragana, Kosakata & Partikel</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Noto Sans JP -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Tone.js untuk efek suara interaksi -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f6f2;
+            color: #1e293b;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: contain;
+        }
+        .font-jp {
+            font-family: 'Noto Sans JP', sans-serif;
+        }
+        /* Pola latar belakang halus ala Jepang (Seigaiha-inspired subtle dots) */
+        .bg-jp-pattern {
+            background-image: radial-gradient(#e2dcd0 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        /* Animasi Kustom */
+        @keyframes popIn {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.4); }
+            50% { box-shadow: 0 0 0 10px rgba(225, 29, 72, 0); }
+        }
+        .animate-pop {
+            animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+        .animate-pulse-glow {
+            animation: pulseGlow 2s infinite;
+        }
+        /* Menyembunyikan scrollbar tapi tetap bisa scroll */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-jp-pattern min-h-screen flex flex-col items-center justify-center sm:p-4">
+
+    <!-- Container Utama bergaya Mobile App (APK) -->
+    <div id="app-container" class="w-full max-w-md bg-white sm:rounded-[2.2rem] sm:shadow-2xl sm:border sm:border-stone-200/80 min-h-screen sm:min-h-[820px] sm:max-h-[880px] flex flex-col overflow-hidden relative">
+
+        <!-- Header Aplikasi -->
+        <header class="bg-rose-600 text-white px-5 pt-5 pb-4 rounded-b-3xl shadow-md z-10 flex items-center justify-between shrink-0">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center font-jp font-black text-2xl shadow-inner">
+                    あ
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg tracking-tight leading-tight">KanaMaster</h1>
+                    <p class="text-rose-100 text-xs font-medium">Hiragana • Kosakata • Partikel</p>
+                </div>
+            </div>
+            <button id="btn-sound-toggle" onclick="toggleSound()" class="p-2.5 bg-white/15 hover:bg-white/25 rounded-xl transition active:scale-95" title="Suara Efek">
+                <i data-lucide="volume-2" class="w-5 h-5"></i>
+            </button>
+        </header>
+
+        <!-- Konten Dinamis (Beranda, Kuis, Hasil, Tabel) -->
+        <main id="main-content" class="flex-1 overflow-y-auto no-scrollbar p-5 flex flex-col">
+
+            <!-- ==================== VIEW 1: BERANDA / PENGATURAN KUIS ==================== -->
+            <section id="view-home" class="flex-1 flex flex-col justify-between space-y-5 animate-pop">
+                <div class="space-y-5">
+                    <!-- Banner Sambutan -->
+                    <div class="bg-gradient-to-br from-stone-900 to-stone-800 text-white p-5 rounded-3xl relative overflow-hidden shadow-lg">
+                        <div class="relative z-10">
+                            <span class="inline-block px-2.5 py-1 bg-rose-500/20 text-rose-300 border border-rose-500/30 rounded-full text-[11px] font-semibold mb-2">
+                                日本語 • KUIS HIRAGANA
+                            </span>
+                            <h2 class="text-xl font-bold mb-1">Latihan Tebak Huruf</h2>
+                            <p class="text-stone-300 text-xs leading-relaxed">Pilih kategori huruf dan mode kuis di bawah untuk menguji ingatanmu.</p>
+                        </div>
+                        <div class="font-jp font-black text-8xl text-white/5 absolute -right-2 -bottom-4 select-none pointer-events-none">
+                            ひら
+                        </div>
+                    </div>
+
+                    <!-- Pilihan Kategori Huruf -->
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-2.5">1. Pilih Kategori Huruf</label>
+                        <div class="grid grid-cols-1 gap-2.5" id="category-selector">
+                            <button type="button" onclick="selectCategory('gojuon')" data-cat="gojuon" class="cat-btn active text-left p-3.5 rounded-2xl border-2 border-rose-500 bg-rose-50/60 transition flex items-center justify-between">
+                                <div>
+                                    <div class="font-bold text-stone-800 text-sm flex items-center gap-2">
+                                        Dasar (Gojuon)
+                                        <span class="text-[10px] font-semibold px-2 py-0.5 bg-rose-100 text-rose-700 rounded-full">46 Huruf</span>
+                                    </div>
+                                    <p class="text-xs text-stone-500 mt-0.5">Huruf dasar dari あ (a) hingga ん (n)</p>
+                                </div>
+                                <span class="font-jp font-bold text-xl text-rose-600">あいう</span>
+                            </button>
+
+                            <button type="button" onclick="selectCategory('dakuon')" data-cat="dakuon" class="cat-btn text-left p-3.5 rounded-2xl border-2 border-stone-200 bg-white hover:border-stone-300 transition flex items-center justify-between">
+                                <div>
+                                    <div class="font-bold text-stone-800 text-sm flex items-center gap-2">
+                                        Dakuon & Handakuon
+                                        <span class="text-[10px] font-semibold px-2 py-0.5 bg-stone-100 text-stone-600 rounded-full">25 Huruf</span>
+                                    </div>
+                                    <p class="text-xs text-stone-500 mt-0.5">Bunyi tebal & semi-tebal (ga, za, da, ba, pa)</p>
+                                </div>
+                                <span class="font-jp font-bold text-xl text-stone-400">がざぱ</span>
+                            </button>
+
+                            <button type="button" onclick="selectCategory('all')" data-cat="all" class="cat-btn text-left p-3.5 rounded-2xl border-2 border-stone-200 bg-white hover:border-stone-300 transition flex items-center justify-between">
+                                <div>
+                                    <div class="font-bold text-stone-800 text-sm flex items-center gap-2">
+                                        Semua Huruf Hiragana
+                                        <span class="text-[10px] font-semibold px-2 py-0.5 bg-stone-100 text-stone-600 rounded-full">71 Huruf</span>
+                                    </div>
+                                    <p class="text-xs text-stone-500 mt-0.5">Gabungan seluruh huruf Dasar + Dakuon</p>
+                                </div>
+                                <span class="font-jp font-bold text-xl text-stone-400">全文字</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Pilihan Arah Soal & Tipe Jawaban -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-2">2. Arah Tebakan</label>
+                            <div class="flex flex-col gap-2">
+                                <button type="button" onclick="selectDirection('hira-to-rom')" data-dir="hira-to-rom" class="dir-btn p-2.5 rounded-xl border-2 border-rose-500 bg-rose-50/60 text-xs font-bold text-rose-700 text-center transition">
+                                    あ → Romaji
+                                </button>
+                                <button type="button" onclick="selectDirection('rom-to-hira')" data-dir="rom-to-hira" class="dir-btn p-2.5 rounded-xl border-2 border-stone-200 bg-white text-xs font-semibold text-stone-600 text-center transition">
+                                    Romaji → あ
+                                </button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-2">3. Mode Jawab</label>
+                            <div class="flex flex-col gap-2">
+                                <button type="button" onclick="selectMode('choice')" data-mode="choice" class="mode-btn p-2.5 rounded-xl border-2 border-rose-500 bg-rose-50/60 text-xs font-bold text-rose-700 text-center transition">
+                                    4 Pilihan Ganda
+                                </button>
+                                <button type="button" onclick="selectMode('type')" data-mode="type" class="mode-btn p-2.5 rounded-xl border-2 border-stone-200 bg-white text-xs font-semibold text-stone-600 text-center transition">
+                                    Ketik Jawaban
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tombol Mulai Kuis -->
+                <div class="pt-2">
+                    <button onclick="startQuiz()" class="w-full py-4 bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white font-bold rounded-2xl shadow-lg shadow-rose-600/30 transition flex items-center justify-center gap-2 text-base">
+                        <i data-lucide="play" class="w-5 h-5 fill-current"></i>
+                        Mulai Kuis Sekarang
+                    </button>
+                </div>
+            </section>
+
+            <!-- ==================== VIEW 2: ARENA KUIS ==================== -->
+            <section id="view-quiz" class="hidden flex-1 flex flex-col justify-between space-y-4">
+                <!-- Bar Status: Nyawa, Progress, Streak, Skor -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between bg-stone-100 px-3.5 py-2.5 rounded-2xl">
+                        <!-- Nyawa -->
+                        <div class="flex items-center gap-1" id="quiz-lives">
+                            <!-- Diisi via JS -->
+                        </div>
+
+                        <!-- Nomor Soal -->
+                        <div class="text-xs font-bold text-stone-500 bg-white px-3 py-1 rounded-full shadow-sm">
+                            Soal <span id="quiz-progress-text" class="text-stone-800">1/15</span>
+                        </div>
+
+                        <!-- Streak & Skor -->
+                        <div class="flex items-center gap-3">
+                            <div class="flex items-center gap-1 text-amber-500 font-extrabold text-sm" title="Streak Beruntun">
+                                <i data-lucide="flame" class="w-4 h-4 fill-current"></i>
+                                <span id="quiz-streak">0</span>
+                            </div>
+                            <div class="text-sm font-extrabold text-rose-600">
+                                <span id="quiz-score">0</span> <span class="text-[10px] font-semibold text-stone-400">PTS</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Progress Bar Visual -->
+                    <div class="w-full h-2 bg-stone-200 rounded-full overflow-hidden">
+                        <div id="quiz-progress-bar" class="h-full bg-rose-500 transition-all duration-300 rounded-full" style="width: 6%"></div>
+                    </div>
+                </div>
+
+                <!-- Kartu Pertanyaan Utama -->
+                <div id="question-card" class="bg-white border-2 border-stone-200 rounded-3xl p-6 flex flex-col items-center justify-center relative shadow-sm my-auto min-h-[210px] transition-all">
+                    <button onclick="quitQuizPrompt()" class="absolute top-3.5 left-3.5 text-stone-400 hover:text-stone-600 p-1.5 rounded-xl hover:bg-stone-100 transition" title="Keluar Kuis">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+
+                    <button onclick="speakCurrentQuestion()" class="absolute top-3.5 right-3.5 text-rose-500 hover:bg-rose-50 p-2 rounded-xl transition active:scale-90" title="Dengar Pelafalan">
+                        <i data-lucide="volume-2" class="w-5 h-5"></i>
+                    </button>
+
+                    <span id="question-instruction" class="text-xs font-semibold text-stone-400 uppercase tracking-wider mb-2">
+                        Tebak Bacaan Romaji
+                    </span>
+
+                    <div id="question-display" class="font-jp font-black text-7xl sm:text-8xl text-stone-800 select-none my-2 transition-transform">
+                        あ
+                    </div>
+
+                    <!-- Banner Feedback Benar/Salah -->
+                    <div id="feedback-banner" class="hidden mt-2 px-4 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 animate-pop">
+                        <!-- Diisi via JS -->
+                    </div>
+                </div>
+
+                <!-- Area Input Jawaban: Pilihan Ganda -->
+                <div id="answer-area-choice" class="grid grid-cols-2 gap-3 pt-1">
+                    <!-- 4 Tombol Opsi diisi via JS -->
+                </div>
+
+                <!-- Area Input Jawaban: Mode Ketik -->
+                <form id="answer-area-type" onsubmit="handleTypedSubmit(event)" class="hidden space-y-3 pt-1">
+                    <div id="type-hint-box" class="hidden bg-amber-50 border border-amber-200 text-amber-800 text-xs p-2.5 rounded-xl text-center">
+                        <!-- Bantuan jika Romaji -> Hiragana pada mode ketik -->
+                    </div>
+                    <div class="relative">
+                        <input type="text" id="type-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                            placeholder="Ketik jawabanmu..."
+                            class="w-full text-center text-xl font-bold py-4 px-4 rounded-2xl border-2 border-stone-300 focus:border-rose-500 focus:outline-none bg-stone-50 focus:bg-white transition">
+                    </div>
+                    <button type="submit" id="btn-submit-type" class="w-full py-3.5 bg-stone-800 hover:bg-stone-900 text-white font-bold rounded-2xl transition active:scale-[0.98]">
+                        Periksa Jawaban
+                    </button>
+                </form>
+
+                <!-- Tombol Lanjut (Muncul setelah menjawab) -->
+                <button id="btn-next-question" onclick="nextQuestion()" class="hidden w-full py-4 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-2xl shadow-lg shadow-rose-600/25 transition flex items-center justify-center gap-2 animate-pop">
+                    Soal Berikutnya
+                    <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                </button>
+            </section>
+
+            <!-- ==================== VIEW 3: HASIL AKHIR KUIS ==================== -->
+            <section id="view-result" class="hidden flex-1 flex flex-col justify-between space-y-5 animate-pop">
+                <div class="space-y-4">
+                    <!-- Kartu Skor Utama -->
+                    <div class="bg-gradient-to-br from-rose-600 to-rose-700 text-white p-6 rounded-3xl text-center shadow-lg relative overflow-hidden">
+                        <div class="w-14 h-14 bg-white/20 rounded-2xl flex items-center justify-center mx-auto mb-3 backdrop-blur-sm">
+                            <i id="result-icon" data-lucide="trophy" class="w-8 h-8 text-amber-300"></i>
+                        </div>
+                        <h2 id="result-title" class="text-2xl font-extrabold mb-1">Luar Biasa!</h2>
+                        <p id="result-subtitle" class="text-rose-100 text-xs">Sesi latihan Hiragana selesai.</p>
+
+                        <div class="grid grid-cols-3 gap-2 mt-5 pt-4 border-t border-white/20">
+                            <div>
+                                <div class="text-[11px] text-rose-200 uppercase font-semibold">Total Skor</div>
+                                <div id="res-score" class="text-xl font-black">0</div>
+                            </div>
+                            <div>
+                                <div class="text-[11px] text-rose-200 uppercase font-semibold">Akurasi</div>
+                                <div id="res-accuracy" class="text-xl font-black">0%</div>
+                            </div>
+                            <div>
+                                <div class="text-[11px] text-rose-200 uppercase font-semibold">Max Streak</div>
+                                <div id="res-streak" class="text-xl font-black">0</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Daftar Huruf yang Masih Salah -->
+                    <div class="bg-stone-50 border border-stone-200 rounded-3xl p-4">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-stone-500 mb-3 flex items-center justify-between">
+                            <span>Evaluasi Huruf Salah</span>
+                            <span id="wrong-count-badge" class="bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full text-[11px]">0 Huruf</span>
+                        </h3>
+
+                        <div id="wrong-list-container" class="max-h-52 overflow-y-auto space-y-2 pr-1">
+                            <!-- Diisi via JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tombol Aksi Akhir -->
+                <div class="grid grid-cols-2 gap-3 pt-2">
+                    <button onclick="switchTab('home')" class="py-3.5 px-4 bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold rounded-2xl transition text-sm">
+                        Menu Utama
+                    </button>
+                    <button onclick="startQuiz()" class="py-3.5 px-4 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-2xl shadow-md shadow-rose-600/20 transition text-sm flex items-center justify-center gap-1.5">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                        Main Lagi
+                    </button>
+                </div>
+            </section>
+
+            <!-- ==================== VIEW 4: TABEL REFERENSI HIRAGANA ==================== -->
+            <section id="view-chart" class="hidden flex-1 flex flex-col space-y-4 animate-pop">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-lg font-extrabold text-stone-800">Tabel Hiragana</h2>
+                        <p class="text-xs text-stone-500">Klik huruf untuk mendengar suara & contoh kata</p>
+                    </div>
+                    <!-- Filter Tabel -->
+                    <div class="flex bg-stone-100 p-1 rounded-xl">
+                        <button onclick="filterChart('gojuon')" id="chart-tab-gojuon" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-rose-600 shadow-sm transition">
+                            Dasar
+                        </button>
+                        <button onclick="filterChart('dakuon')" id="chart-tab-dakuon" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-stone-500 transition">
+                            Dakuon
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Grid Tabel 5 Kolom (a, i, u, e, o) -->
+                <div id="hiragana-grid" class="grid grid-cols-5 gap-2 pb-4">
+                    <!-- Diisi via JS -->
+                </div>
+            </section>
+
+            <!-- ==================== VIEW 5: KAMUS SEHARI-HARI ==================== -->
+            <section id="view-vocab" class="hidden flex-1 flex flex-col space-y-4 animate-pop">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-lg font-extrabold text-stone-800">Kamus Sehari-hari</h2>
+                        <p class="text-xs text-stone-500">Kosakata dasar, contoh kalimat & audio</p>
+                    </div>
+                    <button onclick="switchTab('vocab-quiz-setup')" class="px-3 py-2 bg-rose-600 hover:bg-rose-700 active:scale-95 text-white text-xs font-bold rounded-xl shadow-sm flex items-center gap-1.5 transition">
+                        <i data-lucide="brain-circuit" class="w-4 h-4"></i>
+                        Kuis Kata
+                    </button>
+                </div>
+
+                <!-- Kolom Pencarian Real-time -->
+                <div class="relative">
+                    <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="vocab-search-input" oninput="renderVocabList()" placeholder="Cari Hiragana, Romaji, atau arti..."
+                        class="w-full pl-10 pr-4 py-2.5 bg-stone-100 focus:bg-white border border-stone-200 focus:border-rose-500 rounded-2xl text-xs font-medium focus:outline-none transition">
+                </div>
+
+                <!-- Filter Kategori Kosakata (Horizontal Scroll) -->
+                <div id="vocab-category-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 shrink-0">
+                    <!-- Diisi via JS -->
+                </div>
+
+                <!-- Daftar Kartu Kosakata -->
+                <div id="vocab-list-container" class="space-y-3 pb-4">
+                    <!-- Diisi via JS -->
+                </div>
+            </section>
+
+            <!-- ==================== VIEW 6: PENGATURAN KUIS KOSAKATA ==================== -->
+            <section id="view-vocab-quiz-setup" class="hidden flex-1 flex flex-col justify-between space-y-5 animate-pop">
+                <div class="space-y-5">
+                    <div class="flex items-center gap-2">
+                        <button onclick="switchTab('vocab')" class="p-2 bg-stone-100 hover:bg-stone-200 rounded-xl text-stone-600 transition">
+                            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                        </button>
+                        <div>
+                            <h2 class="text-lg font-extrabold text-stone-800">Kuis Kosakata</h2>
+                            <p class="text-xs text-stone-500">Uji hafalan kosakata sehari-hari</p>
+                        </div>
+                    </div>
+
+                    <!-- Pilih Kategori Kosakata -->
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-2">1. Pilih Topik Kosakata</label>
+                        <div id="vocab-quiz-cat-list" class="grid grid-cols-1 gap-2">
+                            <!-- Diisi via JS -->
+                        </div>
+                    </div>
+
+                    <!-- Pilih Arah Soal Kosakata -->
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-2">2. Arah Tebakan</label>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button type="button" onclick="selectVocabDirection('jp-to-id')" data-vdir="jp-to-id" class="vdir-btn p-3 rounded-2xl border-2 border-rose-500 bg-rose-50/60 text-xs font-bold text-rose-700 text-center transition">
+                                Jepang (あ) → Arti
+                            </button>
+                            <button type="button" onclick="selectVocabDirection('id-to-jp')" data-vdir="id-to-jp" class="vdir-btn p-3 rounded-2xl border-2 border-stone-200 bg-white text-xs font-semibold text-stone-600 text-center transition">
+                                Arti → Jepang (あ)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="startVocabQuiz()" class="w-full py-4 bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white font-bold rounded-2xl shadow-lg shadow-rose-600/30 transition flex items-center justify-center gap-2 text-base">
+                    <i data-lucide="play" class="w-5 h-5 fill-current"></i>
+                    Mulai Kuis Kosakata
+                </button>
+            </section>
+
+            <!-- ==================== VIEW 7: ARENA KUIS KOSAKATA ==================== -->
+            <section id="view-vocab-quiz" class="hidden flex-1 flex flex-col justify-between space-y-4">
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between bg-stone-100 px-3.5 py-2.5 rounded-2xl">
+                        <div class="flex items-center gap-1" id="vquiz-lives"></div>
+                        <div class="text-xs font-bold text-stone-500 bg-white px-3 py-1 rounded-full shadow-sm">
+                            Soal <span id="vquiz-progress-text" class="text-stone-800">1/12</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <div class="flex items-center gap-1 text-amber-500 font-extrabold text-sm">
+                                <i data-lucide="flame" class="w-4 h-4 fill-current"></i>
+                                <span id="vquiz-streak">0</span>
+                            </div>
+                            <div class="text-sm font-extrabold text-rose-600">
+                                <span id="vquiz-score">0</span> <span class="text-[10px] font-semibold text-stone-400">PTS</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="w-full h-2 bg-stone-200 rounded-full overflow-hidden">
+                        <div id="vquiz-progress-bar" class="h-full bg-rose-500 transition-all duration-300 rounded-full" style="width: 8%"></div>
+                    </div>
+                </div>
+
+                <div id="vquiz-card" class="bg-white border-2 border-stone-200 rounded-3xl p-5 flex flex-col items-center justify-center relative shadow-sm my-auto min-h-[200px] text-center transition-all">
+                    <button onclick="quitVocabQuizPrompt()" class="absolute top-3.5 left-3.5 text-stone-400 hover:text-stone-600 p-1.5 rounded-xl hover:bg-stone-100 transition">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                    <button id="vquiz-audio-btn" onclick="speakCurrentVocabQuestion()" class="absolute top-3.5 right-3.5 text-rose-500 hover:bg-rose-50 p-2 rounded-xl transition active:scale-90">
+                        <i data-lucide="volume-2" class="w-5 h-5"></i>
+                    </button>
+
+                    <span id="vquiz-instruction" class="text-[11px] font-bold text-stone-400 uppercase tracking-wider mb-2">
+                        Pilih Arti Bahasa Indonesia
+                    </span>
+                    <div id="vquiz-question-main" class="font-jp font-black text-3xl sm:text-4xl text-stone-800 my-1 leading-snug">
+                        ありがとう
+                    </div>
+                    <div id="vquiz-question-sub" class="text-xs font-semibold text-rose-500">
+                        arigatou
+                    </div>
+
+                    <div id="vquiz-feedback" class="hidden mt-3 px-4 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 animate-pop"></div>
+                </div>
+
+                <div id="vquiz-options" class="grid grid-cols-1 gap-2.5 pt-1">
+                    <!-- 4 Pilihan Jawaban Kosakata -->
+                </div>
+
+                <button id="vquiz-next-btn" onclick="nextVocabQuestion()" class="hidden w-full py-3.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-2xl shadow-lg shadow-rose-600/25 transition flex items-center justify-center gap-2 animate-pop">
+                    Soal Berikutnya
+                    <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                </button>
+            </section>
+
+            <!-- ==================== VIEW 8: HASIL KUIS KOSAKATA ==================== -->
+            <section id="view-vocab-result" class="hidden flex-1 flex flex-col justify-between space-y-5 animate-pop">
+                <div class="space-y-4">
+                    <div class="bg-gradient-to-br from-stone-900 to-stone-800 text-white p-6 rounded-3xl text-center shadow-lg">
+                        <div class="w-14 h-14 bg-rose-500/20 border border-rose-500/30 rounded-2xl flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="award" class="w-8 h-8 text-amber-300"></i>
+                        </div>
+                        <h2 id="vres-title" class="text-2xl font-extrabold mb-1">Kuis Kosakata Selesai!</h2>
+                        <p id="vres-subtitle" class="text-stone-300 text-xs">Terus tambah perbendaharaan katamu setiap hari.</p>
+
+                        <div class="grid grid-cols-3 gap-2 mt-5 pt-4 border-t border-white/15">
+                            <div>
+                                <div class="text-[11px] text-stone-400 uppercase font-semibold">Total Skor</div>
+                                <div id="vres-score" class="text-xl font-black text-rose-400">0</div>
+                            </div>
+                            <div>
+                                <div class="text-[11px] text-stone-400 uppercase font-semibold">Akurasi</div>
+                                <div id="vres-accuracy" class="text-xl font-black">0%</div>
+                            </div>
+                            <div>
+                                <div class="text-[11px] text-stone-400 uppercase font-semibold">Max Streak</div>
+                                <div id="vres-streak" class="text-xl font-black text-amber-400">0</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-stone-50 border border-stone-200 rounded-3xl p-4">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-stone-500 mb-3 flex items-center justify-between">
+                            <span>Kosakata Perlu Diulang</span>
+                            <span id="vw-count-badge" class="bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full text-[11px]">0 Kata</span>
+                        </h3>
+                        <div id="vw-list-container" class="max-h-52 overflow-y-auto space-y-2 pr-1"></div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 pt-2">
+                    <button onclick="switchTab('vocab')" class="py-3.5 px-4 bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold rounded-2xl transition text-sm">
+                        Ke Kamus
+                    </button>
+                    <button onclick="startVocabQuiz()" class="py-3.5 px-4 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-2xl shadow-md shadow-rose-600/20 transition text-sm flex items-center justify-center gap-1.5">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                        Ulangi Kuis
+                    </button>
+                </div>
+            </section>
+
+            <!-- ==================== VIEW 9: MATERI & KUIS PARTIKEL ==================== -->
+            <section id="view-particles" class="hidden flex-1 flex flex-col space-y-4 animate-pop">
+                <!-- Banner Latihan Kuis Partikel -->
+                <div class="bg-gradient-to-r from-rose-600 to-rose-700 text-white p-4 rounded-3xl shadow-md flex items-center justify-between gap-3">
+                    <div>
+                        <span class="text-[10px] font-bold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded-full">Tata Bahasa Dasar</span>
+                        <h2 class="text-base font-extrabold mt-1">10 Partikel Penting</h2>
+                        <p class="text-rose-100 text-[11px] leading-snug mt-0.5">Pahami fungsi partikel lalu uji pemahamanmu!</p>
+                    </div>
+                    <button onclick="startParticleQuiz()" class="shrink-0 px-3.5 py-2.5 bg-white text-rose-600 hover:bg-rose-50 active:scale-95 font-extrabold text-xs rounded-2xl shadow-sm flex items-center gap-1.5 transition">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        Kuis Partikel
+                    </button>
+                </div>
+
+                <!-- Daftar Kartu Materi Partikel -->
+                <div id="particle-list-container" class="space-y-3.5 pb-4">
+                    <!-- Diisi via JS -->
+                </div>
+            </section>
+
+            <!-- ==================== VIEW 10: ARENA KUIS PARTIKEL (FILL-IN-THE-BLANK) ==================== -->
+            <section id="view-particle-quiz" class="hidden flex-1 flex flex-col justify-between space-y-4 animate-pop">
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between bg-stone-100 px-3.5 py-2.5 rounded-2xl">
+                        <button onclick="switchTab('particles')" class="text-xs font-bold text-stone-500 hover:text-stone-800 flex items-center gap-1">
+                            <i data-lucide="arrow-left" class="w-4 h-4"></i> Materi
+                        </button>
+                        <div class="text-xs font-bold text-stone-600 bg-white px-3 py-1 rounded-full shadow-sm">
+                            Soal <span id="pquiz-progress-text" class="text-rose-600">1/10</span>
+                        </div>
+                        <div class="text-sm font-extrabold text-rose-600">
+                            <span id="pquiz-score">0</span> <span class="text-[10px] font-semibold text-stone-400">PTS</span>
+                        </div>
+                    </div>
+                    <div class="w-full h-2 bg-stone-200 rounded-full overflow-hidden">
+                        <div id="pquiz-progress-bar" class="h-full bg-rose-500 transition-all duration-300 rounded-full" style="width: 10%"></div>
+                    </div>
+                </div>
+
+                <!-- Kartu Kalimat Rumpang -->
+                <div id="pquiz-card" class="bg-white border-2 border-stone-200 rounded-3xl p-5 flex flex-col justify-center relative shadow-sm my-auto space-y-3 transition-all">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-stone-400">Lengkapi Partikel yang Tepat</span>
+                        <button onclick="speakCurrentParticleSentence()" class="p-2 text-rose-500 hover:bg-rose-50 rounded-xl transition" title="Dengar Kalimat Lengkap">
+                            <i data-lucide="volume-2" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+
+                    <div id="pquiz-sentence-jp" class="font-jp font-bold text-2xl sm:text-3xl text-stone-800 leading-relaxed text-center py-2">
+                        わたし <span class="inline-block px-3 py-0.5 mx-1 bg-rose-100 border-2 border-dashed border-rose-400 text-rose-600 rounded-xl">？</span> がくせいです。
+                    </div>
+
+                    <div class="text-center space-y-1 border-t border-stone-100 pt-2.5">
+                        <div id="pquiz-sentence-rom" class="text-xs font-semibold text-stone-500">watashi [ ? ] gakusei desu.</div>
+                        <div id="pquiz-sentence-id" class="text-sm font-bold text-stone-700">"Saya adalah seorang pelajar."</div>
+                    </div>
+
+                    <!-- Kotak Penjelasan Tata Bahasa (Muncul Setelah Menjawab) -->
+                    <div id="pquiz-explanation-box" class="hidden p-3.5 rounded-2xl text-xs leading-relaxed animate-pop">
+                        <!-- Diisi via JS -->
+                    </div>
+                </div>
+
+                <!-- 4 Pilihan Partikel -->
+                <div id="pquiz-options" class="grid grid-cols-2 gap-3 pt-1">
+                    <!-- Diisi via JS -->
+                </div>
+
+                <button id="pquiz-next-btn" onclick="nextParticleQuestion()" class="hidden w-full py-3.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-2xl shadow-lg shadow-rose-600/25 transition flex items-center justify-center gap-2 animate-pop">
+                    Soal Berikutnya
+                    <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                </button>
+            </section>
+
+        </main>
+
+        <!-- Bottom Navigation Bar (4 Menu Utama) -->
+        <nav id="bottom-nav" class="bg-white border-t border-stone-200 px-2 py-2 grid grid-cols-4 gap-1 shrink-0 z-10">
+            <button onclick="switchTab('home')" id="nav-home" class="flex flex-col items-center justify-center gap-1 text-rose-600 font-bold text-[11px] py-1.5 rounded-xl transition">
+                <i data-lucide="gamepad-2" class="w-5 h-5"></i>
+                <span>Kuis Huruf</span>
+            </button>
+            <button onclick="switchTab('chart')" id="nav-chart" class="flex flex-col items-center justify-center gap-1 text-stone-400 hover:text-stone-600 font-semibold text-[11px] py-1.5 rounded-xl transition">
+                <i data-lucide="grid" class="w-5 h-5"></i>
+                <span>Tabel</span>
+            </button>
+            <button onclick="switchTab('vocab')" id="nav-vocab" class="flex flex-col items-center justify-center gap-1 text-stone-400 hover:text-stone-600 font-semibold text-[11px] py-1.5 rounded-xl transition">
+                <i data-lucide="book-open" class="w-5 h-5"></i>
+                <span>Kamus</span>
+            </button>
+            <button onclick="switchTab('particles')" id="nav-particles" class="flex flex-col items-center justify-center gap-1 text-stone-400 hover:text-stone-600 font-semibold text-[11px] py-1.5 rounded-xl transition">
+                <i data-lucide="puzzle" class="w-5 h-5"></i>
+                <span>Partikel</span>
+            </button>
+        </nav>
+
+        <!-- ==================== MODAL DETAIL HURUF (SAAT KLIK TABEL) ==================== -->
+        <div id="char-modal" class="hidden fixed inset-0 bg-stone-900/60 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeCharModal(event)">
+            <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl animate-pop space-y-5" onclick="event.stopPropagation()">
+                <div class="flex items-start justify-between">
+                    <span id="modal-category-badge" class="px-3 py-1 bg-rose-100 text-rose-700 text-xs font-bold rounded-full">
+                        Gojuon (Dasar)
+                    </span>
+                    <button onclick="closeCharModal()" class="p-1.5 bg-stone-100 hover:bg-stone-200 rounded-full text-stone-500 transition">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <!-- Tampilan Huruf Besar & Tombol Audio -->
+                <div class="flex items-center justify-center gap-6 py-2">
+                    <div class="w-28 h-28 bg-rose-50 border-2 border-rose-200 rounded-3xl flex items-center justify-center font-jp font-black text-6xl text-rose-600 shadow-inner">
+                        <span id="modal-kana">あ</span>
+                    </div>
+                    <div class="space-y-2">
+                        <div>
+                            <div class="text-xs font-semibold text-stone-400 uppercase">Romaji</div>
+                            <div id="modal-romaji" class="text-4xl font-black text-stone-800">a</div>
+                        </div>
+                        <button onclick="speakModalKana()" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 active:scale-95 text-white text-xs font-bold rounded-xl flex items-center gap-2 shadow-md shadow-rose-600/20 transition">
+                            <i data-lucide="volume-2" class="w-4 h-4"></i>
+                            Dengar Suara
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Contoh Kata Sederhana -->
+                <div class="bg-stone-50 border border-stone-200 rounded-2xl p-4 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-stone-400">Contoh Kosakata</span>
+                        <button onclick="speakModalWord()" class="text-rose-600 hover:text-rose-700 text-xs font-bold flex items-center gap-1">
+                            <i data-lucide="volume-1" class="w-4 h-4"></i> Lafalkan Kata
+                        </button>
+                    </div>
+                    <div class="flex items-baseline justify-between pt-1">
+                        <div>
+                            <div id="modal-word-jp" class="font-jp font-bold text-xl text-stone-800">あめ</div>
+                            <div id="modal-word-romaji" class="text-xs font-semibold text-rose-600">ame</div>
+                        </div>
+                        <div id="modal-word-meaning" class="text-sm font-bold text-stone-700 bg-white px-3 py-1 rounded-xl border border-stone-200">
+                            Hujan / Permen
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== MODAL KONFIRMASI KELUAR KUIS ==================== -->
+        <div id="quit-modal" class="hidden fixed inset-0 bg-stone-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+            <div class="bg-white w-full max-w-xs rounded-3xl p-6 shadow-2xl animate-pop text-center space-y-4">
+                <div class="w-12 h-12 bg-amber-100 text-amber-600 rounded-2xl flex items-center justify-center mx-auto">
+                    <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-lg text-stone-800">Akhiri Kuis?</h3>
+                    <p class="text-xs text-stone-500 mt-1">Progres kuis saat ini tidak akan disimpan jika kamu keluar sekarang.</p>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5 pt-2">
+                    <button onclick="closeQuitModal()" class="py-2.5 bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold rounded-xl text-xs transition">
+                        Lanjut Main
+                    </button>
+                    <button onclick="confirmQuitQuiz()" class="py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-xs transition">
+                        Ya, Keluar
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // ==================== DATA LENGKAP HIRAGANA ====================
+        // Termasuk Gojuon (46 huruf dasar) + Dakuon & Handakuon (25 huruf)
+        const HIRAGANA_DATA = [
+            // --- GOJUON (DASAR) ---
+            // Baris A
+            { kana: 'あ', romaji: 'a', cat: 'gojuon', row: 0, col: 0, wordJp: 'あさ', wordRom: 'asa', meaning: 'Pagi' },
+            { kana: 'い', romaji: 'i', cat: 'gojuon', row: 0, col: 1, wordJp: 'いぬ', wordRom: 'inu', meaning: 'Anjing' },
+            { kana: 'う', romaji: 'u', cat: 'gojuon', row: 0, col: 2, wordJp: 'うみ', wordRom: 'umi', meaning: 'Laut' },
+            { kana: 'え', romaji: 'e', cat: 'gojuon', row: 0, col: 3, wordJp: 'えき', wordRom: 'eki', meaning: 'Stasiun' },
+            { kana: 'お', romaji: 'o', cat: 'gojuon', row: 0, col: 4, wordJp: 'おちゃ', wordRom: 'ocha', meaning: 'Teh' },
+            // Baris KA
+            { kana: 'か', romaji: 'ka', cat: 'gojuon', row: 1, col: 0, wordJp: 'かさ', wordRom: 'kasa', meaning: 'Payung' },
+            { kana: 'き', romaji: 'ki', cat: 'gojuon', row: 1, col: 1, wordJp: 'きもの', wordRom: 'kimono', meaning: 'Kimono' },
+            { kana: 'く', romaji: 'ku', cat: 'gojuon', row: 1, col: 2, wordJp: 'くつ', wordRom: 'kutsu', meaning: 'Sepatu' },
+            { kana: 'け', romaji: 'ke', cat: 'gojuon', row: 1, col: 3, wordJp: 'けむり', wordRom: 'kemuri', meaning: 'Asap' },
+            { kana: 'こ', romaji: 'ko', cat: 'gojuon', row: 1, col: 4, wordJp: 'こども', wordRom: 'kodomo', meaning: 'Anak-anak' },
+            // Baris SA
+            { kana: 'さ', romaji: 'sa', cat: 'gojuon', row: 2, col: 0, wordJp: 'さくら', wordRom: 'sakura', meaning: 'Bunga Sakura' },
+            { kana: 'し', romaji: 'shi', alt: ['si'], cat: 'gojuon', row: 2, col: 1, wordJp: 'しろ', wordRom: 'shiro', meaning: 'Warna Putih' },
+            { kana: 'す', romaji: 'su', cat: 'gojuon', row: 2, col: 2, wordJp: 'すし', wordRom: 'sushi', meaning: 'Sushi' },
+            { kana: 'せ', romaji: 'se', cat: 'gojuon', row: 2, col: 3, wordJp: 'せかい', wordRom: 'sekai', meaning: 'Dunia' },
+            { kana: 'そ', romaji: 'so', cat: 'gojuon', row: 2, col: 4, wordJp: 'そら', wordRom: 'sora', meaning: 'Langit' },
+            // Baris TA
+            { kana: 'た', romaji: 'ta', cat: 'gojuon', row: 3, col: 0, wordJp: 'たまご', wordRom: 'tamago', meaning: 'Telur' },
+            { kana: 'ち', romaji: 'chi', alt: ['ti'], cat: 'gojuon', row: 3, col: 1, wordJp: 'ちず', wordRom: 'chizu', meaning: 'Peta' },
+            { kana: 'つ', romaji: 'tsu', alt: ['tu'], cat: 'gojuon', row: 3, col: 2, wordJp: 'つき', wordRom: 'tsuki', meaning: 'Bulan' },
+            { kana: 'て', romaji: 'te', cat: 'gojuon', row: 3, col: 3, wordJp: 'てがみ', wordRom: 'tegami', meaning: 'Surat' },
+            { kana: 'と', romaji: 'to', cat: 'gojuon', row: 3, col: 4, wordJp: 'とり', wordRom: 'tori', meaning: 'Burung' },
+            // Baris NA
+            { kana: 'な', romaji: 'na', cat: 'gojuon', row: 4, col: 0, wordJp: 'なつ', wordRom: 'natsu', meaning: 'Musim Panas' },
+            { kana: 'に', romaji: 'ni', cat: 'gojuon', row: 4, col: 1, wordJp: 'にほん', wordRom: 'nihon', meaning: 'Jepang' },
+            { kana: 'ぬ', romaji: 'nu', cat: 'gojuon', row: 4, col: 2, wordJp: 'ぬの', wordRom: 'nuno', meaning: 'Kain' },
+            { kana: 'ね', romaji: 'ne', cat: 'gojuon', row: 4, col: 3, wordJp: 'ねこ', wordRom: 'neko', meaning: 'Kucing' },
+            { kana: 'の', romaji: 'no', cat: 'gojuon', row: 4, col: 4, wordJp: 'のみもの', wordRom: 'nomimono', meaning: 'Minuman' },
+            // Baris HA
+            { kana: 'は', romaji: 'ha', cat: 'gojuon', row: 5, col: 0, wordJp: 'はな', wordRom: 'hana', meaning: 'Bunga' },
+            { kana: 'ひ', romaji: 'hi', cat: 'gojuon', row: 5, col: 1, wordJp: 'ひこうき', wordRom: 'hikouki', meaning: 'Pesawat' },
+            { kana: 'ふ', romaji: 'fu', alt: ['hu'], cat: 'gojuon', row: 5, col: 2, wordJp: 'ふじさん', wordRom: 'fujisan', meaning: 'Gunung Fuji' },
+            { kana: 'へ', romaji: 'he', cat: 'gojuon', row: 5, col: 3, wordJp: 'へや', wordRom: 'heya', meaning: 'Kamar' },
+            { kana: 'ほ', romaji: 'ho', cat: 'gojuon', row: 5, col: 4, wordJp: 'ほし', wordRom: 'hoshi', meaning: 'Bintang' },
+            // Baris MA
+            { kana: 'ま', romaji: 'ma', cat: 'gojuon', row: 6, col: 0, wordJp: 'まど', wordRom: 'mado', meaning: 'Jendela' },
+            { kana: 'み', romaji: 'mi', cat: 'gojuon', row: 6, col: 1, wordJp: 'みず', wordRom: 'mizu', meaning: 'Air' },
+            { kana: 'む', romaji: 'mu', cat: 'gojuon', row: 6, col: 2, wordJp: 'むし', wordRom: 'mushi', meaning: 'Serangga' },
+            { kana: 'め', romaji: 'me', cat: 'gojuon', row: 6, col: 3, wordJp: 'めがね', wordRom: 'megane', meaning: 'Kacamata' },
+            { kana: 'も', romaji: 'mo', cat: 'gojuon', row: 6, col: 4, wordJp: 'もり', wordRom: 'mori', meaning: 'Hutan' },
+            // Baris YA
+            { kana: 'や', romaji: 'ya', cat: 'gojuon', row: 7, col: 0, wordJp: 'やま', wordRom: 'yama', meaning: 'Gunung' },
+            { kana: 'ゆ', romaji: 'yu', cat: 'gojuon', row: 7, col: 2, wordJp: 'ゆき', wordRom: 'yuki', meaning: 'Salju' },
+            { kana: 'よ', romaji: 'yo', cat: 'gojuon', row: 7, col: 4, wordJp: 'よる', wordRom: 'yoru', meaning: 'Malam' },
+            // Baris RA
+            { kana: 'ら', romaji: 'ra', cat: 'gojuon', row: 8, col: 0, wordJp: 'らいねん', wordRom: 'rainen', meaning: 'Tahun Depan' },
+            { kana: 'り', romaji: 'ri', cat: 'gojuon', row: 8, col: 1, wordJp: 'りんご', wordRom: 'ringo', meaning: 'Apel' },
+            { kana: 'る', romaji: 'ru', cat: 'gojuon', row: 8, col: 2, wordJp: 'るす', wordRom: 'rusu', meaning: 'Tidak di Rumah' },
+            { kana: 'れ', romaji: 're', cat: 'gojuon', row: 8, col: 3, wordJp: 'れきし', wordRom: 'rekishi', meaning: 'Sejarah' },
+            { kana: 'ろ', romaji: 'ro', cat: 'gojuon', row: 8, col: 4, wordJp: 'ろく', wordRom: 'roku', meaning: 'Angka Enam' },
+            // Baris WA & N
+            { kana: 'わ', romaji: 'wa', cat: 'gojuon', row: 9, col: 0, wordJp: 'わたし', wordRom: 'watashi', meaning: 'Saya' },
+            { kana: 'を', romaji: 'wo', alt: ['o'], cat: 'gojuon', row: 9, col: 4, wordJp: 'ほんをよむ', wordRom: 'hon wo yomu', meaning: 'Membaca buku (partikel)' },
+            { kana: 'ん', romaji: 'n', alt: ['nn'], cat: 'gojuon', row: 10, col: 0, wordJp: 'ほん', wordRom: 'hon', meaning: 'Buku' },
+
+            // --- DAKUON & HANDAKUON ---
+            // Baris GA
+            { kana: 'が', romaji: 'ga', cat: 'dakuon', row: 0, col: 0, wordJp: 'がっこう', wordRom: 'gakkou', meaning: 'Sekolah' },
+            { kana: 'ぎ', romaji: 'gi', cat: 'dakuon', row: 0, col: 1, wordJp: 'ぎんこう', wordRom: 'ginkou', meaning: 'Bank' },
+            { kana: 'ぐ', romaji: 'gu', cat: 'dakuon', row: 0, col: 2, wordJp: 'ぐんて', wordRom: 'gunte', meaning: 'Sarung Tangan' },
+            { kana: 'げ', romaji: 'ge', cat: 'dakuon', row: 0, col: 3, wordJp: 'げんき', wordRom: 'genki', meaning: 'Sehat / Semangat' },
+            { kana: 'ご', romaji: 'go', cat: 'dakuon', row: 0, col: 4, wordJp: 'ごはん', wordRom: 'gohan', meaning: 'Nasi / Makanan' },
+            // Baris ZA
+            { kana: 'ざ', romaji: 'za', cat: 'dakuon', row: 1, col: 0, wordJp: 'ざっし', wordRom: 'zasshi', meaning: 'Majalah' },
+            { kana: 'じ', romaji: 'ji', alt: ['zi'], cat: 'dakuon', row: 1, col: 1, wordJp: 'じかん', wordRom: 'jikan', meaning: 'Waktu' },
+            { kana: 'ず', romaji: 'zu', cat: 'dakuon', row: 1, col: 2, wordJp: 'ずぼん', wordRom: 'zubon', meaning: 'Celana Panjang' },
+            { kana: 'ぜ', romaji: 'ze', cat: 'dakuon', row: 1, col: 3, wordJp: 'ぜんぶ', wordRom: 'zenbu', meaning: 'Semuanya' },
+            { kana: 'ぞ', romaji: 'zo', cat: 'dakuon', row: 1, col: 4, wordJp: 'ぞう', wordRom: 'zou', meaning: 'Gajah' },
+            // Baris DA
+            { kana: 'だ', romaji: 'da', cat: 'dakuon', row: 2, col: 0, wordJp: 'だいがく', wordRom: 'daigaku', meaning: 'Universitas' },
+            { kana: 'ぢ', romaji: 'ji', alt: ['di'], cat: 'dakuon', row: 2, col: 1, wordJp: 'はなぢ', wordRom: 'hanaji', meaning: 'Mimisan' },
+            { kana: 'づ', romaji: 'zu', alt: ['du'], cat: 'dakuon', row: 2, col: 2, wordJp: 'つづく', wordRom: 'tsuzuku', meaning: 'Berlanjut' },
+            { kana: 'で', romaji: 'de', cat: 'dakuon', row: 2, col: 3, wordJp: 'でんしゃ', wordRom: 'densha', meaning: 'Kereta Listrik' },
+            { kana: 'ど', romaji: 'do', cat: 'dakuon', row: 2, col: 4, wordJp: 'ドア', wordRom: 'doa', meaning: 'Pintu' },
+            // Baris BA
+            { kana: 'ば', romaji: 'ba', cat: 'dakuon', row: 3, col: 0, wordJp: 'ばなな', wordRom: 'banana', meaning: 'Pisang' },
+            { kana: 'び', romaji: 'bi', cat: 'dakuon', row: 3, col: 1, wordJp: 'びょういん', wordRom: 'byouin', meaning: 'Rumah Sakit' },
+            { kana: 'ぶ', romaji: 'bu', cat: 'dakuon', row: 3, col: 2, wordJp: 'ぶた', wordRom: 'buta', meaning: 'Babi' },
+            { kana: 'べ', romaji: 'be', cat: 'dakuon', row: 3, col: 3, wordJp: 'べんきょう', wordRom: 'benkyou', meaning: 'Belajar' },
+            { kana: 'ぼ', romaji: 'bo', cat: 'dakuon', row: 3, col: 4, wordJp: 'ぼうし', wordRom: 'boushi', meaning: 'Topi' },
+            // Baris PA (Handakuon)
+            { kana: 'ぱ', romaji: 'pa', cat: 'dakuon', row: 4, col: 0, wordJp: 'ぱん', wordRom: 'pan', meaning: 'Roti' },
+            { kana: 'ぴ', romaji: 'pi', cat: 'dakuon', row: 4, col: 1, wordJp: 'えんぴつ', wordRom: 'enpitsu', meaning: 'Pensil' },
+            { kana: 'ぷ', romaji: 'pu', cat: 'dakuon', row: 4, col: 2, wordJp: 'てんぷら', wordRom: 'tenpura', meaning: 'Tempura' },
+            { kana: 'ぺ', romaji: 'pe', cat: 'dakuon', row: 4, col: 3, wordJp: 'ぺん', wordRom: 'pen', meaning: 'Pena' },
+            { kana: 'ぽ', romaji: 'po', cat: 'dakuon', row: 4, col: 4, wordJp: 'さんぽ', wordRom: 'sanpo', meaning: 'Jalan-jalan' }
+        ];
+
+        // ==================== DATA KAMUS KOSAKATA SEHARI-HARI ====================
+        const VOCAB_CATEGORIES = [
+            { id: 'all', label: 'Semua' },
+            { id: 'salam', label: 'Salam & Sapaan' },
+            { id: 'ungkapan', label: 'Ungkapan Umum' },
+            { id: 'waktu', label: 'Angka & Waktu' },
+            { id: 'makanan', label: 'Makanan & Minuman' },
+            { id: 'aktivitas', label: 'Aktivitas & Tempat' }
+        ];
+
+        const VOCAB_DATA = [
+            // 1. Salam & Sapaan
+            { id: 'v1', cat: 'salam', jp: 'おはようございます', rom: 'ohayou gozaimasu', idn: 'Selamat pagi (sopan)', exJp: 'せんせい、おはようございます。', exRom: 'sensei, ohayou gozaimasu.', exId: 'Selamat pagi, Guru.' },
+            { id: 'v2', cat: 'salam', jp: 'こんにちは', rom: 'konnichiwa', idn: 'Selamat siang / Halo', exJp: 'みなさん、こんにちは。', exRom: 'minasan, konnichiwa.', exId: 'Halo semuanya.' },
+            { id: 'v3', cat: 'salam', jp: 'こんばんは', rom: 'konbanwa', idn: 'Selamat malam', exJp: 'こんばんは、おげんきですか。', exRom: 'konbanwa, ogenki desu ka.', exId: 'Selamat malam, apa kabar?' },
+            { id: 'v4', cat: 'salam', jp: 'おやすみなさい', rom: 'oyasuminasai', idn: 'Selamat tidur / istirahat', exJp: 'またあした、おやすみなさい。', exRom: 'mata ashita, oyasuminasai.', exId: 'Sampai besok, selamat tidur.' },
+            { id: 'v5', cat: 'salam', jp: 'はじめまして', rom: 'hajimemashite', idn: 'Salam kenal (pertama bertemu)', exJp: 'はじめまして、わたしはアディです。', exRom: 'hajimemashite, watashi wa Adi desu.', exId: 'Salam kenal, saya Adi.' },
+            { id: 'v6', cat: 'salam', jp: 'さようなら', rom: 'sayounara', idn: 'Selamat tinggal / Sampai jumpa', exJp: 'せんせい、さようなら。', exRom: 'sensei, sayounara.', exId: 'Selamat tinggal, Guru.' },
+
+            // 2. Ungkapan Umum
+            { id: 'v7', cat: 'ungkapan', jp: 'ありがとうございます', rom: 'arigatou gozaimasu', idn: 'Terima kasih banyak', exJp: 'てつだってくれてありがとうございます。', exRom: 'tetsudatte kurete arigatou gozaimasu.', exId: 'Terima kasih banyak sudah membantu.' },
+            { id: 'v8', cat: 'ungkapan', jp: 'すみません', rom: 'sumimasen', idn: 'Permisi / Maaf', exJp: 'すみません、えきはどこですか。', exRom: 'sumimasen, eki wa doko desu ka.', exId: 'Permisi, stasiun di sebelah mana?' },
+            { id: 'v9', cat: 'ungkapan', jp: 'ごめんなさい', rom: 'gomennasai', idn: 'Maaf (lebih personal)', exJp: 'おくれてごめんなさい。', exRom: 'okurete gomennasai.', exId: 'Maaf karena terlambat.' },
+            { id: 'v10', cat: 'ungkapan', jp: 'おねがいします', rom: 'onegaishimasu', idn: 'Tolong / Mohon bantuannya', exJp: 'みずをおねがいします。', exRom: 'mizu wo onegaishimasu.', exId: 'Tolong minta air putihnya.' },
+            { id: 'v11', cat: 'ungkapan', jp: 'だいじょうぶです', rom: 'daijoubu desu', idn: 'Tidak apa-apa / Baik-baik saja', exJp: 'しんぱいしないで、だいじょうぶです。', exRom: 'shinpai shinaide, daijoubu desu.', exId: 'Jangan khawatir, tidak apa-apa.' },
+            { id: 'v12', cat: 'ungkapan', jp: 'わかりました', rom: 'wakarimashita', idn: 'Saya mengerti / Baiklah', exJp: 'はい、よくわかりました。', exRom: 'hai, yoku wakarimashita.', exId: 'Ya, saya mengerti dengan baik.' },
+
+            // 3. Angka & Waktu
+            { id: 'v13', cat: 'waktu', jp: 'きょう', rom: 'kyou', idn: 'Hari ini', exJp: 'きょうはいいてんきですね。', exRom: 'kyou wa ii tenki desu ne.', exId: 'Hari ini cuacanya cerah ya.' },
+            { id: 'v14', cat: 'waktu', jp: 'あした', rom: 'ashita', idn: 'Besok', exJp: 'あしたはにちようびです。', exRom: 'ashita wa nichiyoubi desu.', exId: 'Besok adalah hari Minggu.' },
+            { id: 'v15', cat: 'waktu', jp: 'きのう', rom: 'kinou', idn: 'Kemarin', exJp: 'きのうはあめでした。', exRom: 'kinou wa ame deshita.', exId: 'Kemarin turun hujan.' },
+            { id: 'v16', cat: 'waktu', jp: 'いま', rom: 'ima', idn: 'Sekarang', exJp: 'いまなんじですか。', exRom: 'ima nanji desu ka.', exId: 'Sekarang jam berapa?' },
+            { id: 'v17', cat: 'waktu', jp: 'いち・に・さん', rom: 'ichi, ni, san', idn: 'Satu, dua, tiga', exJp: 'りんごがみっつあります。', exRom: 'ringo ga mittsu arimasu.', exId: 'Ada tiga buah apel.' },
+            { id: 'v18', cat: 'waktu', jp: 'じかん', rom: 'jikan', idn: 'Waktu / Jam', exJp: 'じかんがありません。', exRom: 'jikan ga arimasen.', exId: 'Tidak ada waktu.' },
+
+            // 4. Makanan & Minuman
+            { id: 'v19', cat: 'makanan', jp: 'ごはん', rom: 'gohan', idn: 'Nasi / Makanan', exJp: 'あさごはんをたべます。', exRom: 'asagohan wo tabemasu.', exId: 'Saya makan sarapan.' },
+            { id: 'v20', cat: 'makanan', jp: 'みず', rom: 'mizu', idn: 'Air putih / Air dingin', exJp: 'つめたいみずをのみます。', exRom: 'tsumetai mizu wo nomimasu.', exId: 'Saya minum air dingin.' },
+            { id: 'v21', cat: 'makanan', jp: 'おちゃ', rom: 'ocha', idn: 'Teh (teh hijau Jepang)', exJp: 'まいにちおちゃをのみます。', exRom: 'mainichi ocha wo nomimasu.', exId: 'Setiap hari saya minum teh.' },
+            { id: 'v22', cat: 'makanan', jp: 'おいしい', rom: 'oishii', idn: 'Enak / Lezat', exJp: 'このすしはとてもおいしいです。', exRom: 'kono sushi wa totemo oishii desu.', exId: 'Sushi ini sangat enak.' },
+            { id: 'v23', cat: 'makanan', jp: 'いただきます', rom: 'itadakimasu', idn: 'Selamat makan (sebelum makan)', exJp: 'それでは、いただきます！', exRom: 'soredewa, itadakimasu!', exId: 'Kalau begitu, selamat makan!' },
+            { id: 'v24', cat: 'makanan', jp: 'ごちそうさまでした', rom: 'gochisousama deshita', idn: 'Terima kasih atas hidangannya', exJp: 'おいしかったです。ごちそうさまでした。', exRom: 'oishikatta desu. gochisousama deshita.', exId: 'Enak sekali. Terima kasih atas hidangannya.' },
+
+            // 5. Aktivitas & Tempat
+            { id: 'v25', cat: 'aktivitas', jp: 'がっこう', rom: 'gakkou', idn: 'Sekolah', exJp: 'まいあさがっこうへいきます。', exRom: 'maiasa gakkou e ikimasu.', exId: 'Setiap pagi saya pergi ke sekolah.' },
+            { id: 'v26', cat: 'aktivitas', jp: 'えき', rom: 'eki', idn: 'Stasiun kereta', exJp: 'えきでともだちにあいます。', exRom: 'eki de tomodachi ni aimasu.', exId: 'Saya bertemu teman di stasiun.' },
+            { id: 'v27', cat: 'aktivitas', jp: 'べんきょうします', rom: 'benkyou shimasu', idn: 'Belajar', exJp: 'としょかんでにほんごをべんきょうします。', exRom: 'toshokan de nihongo wo benkyou shimasu.', exId: 'Saya belajar bahasa Jepang di perpustakaan.' },
+            { id: 'v28', cat: 'aktivitas', jp: 'たべます', rom: 'tabemasu', idn: 'Makan', exJp: 'レストランでひるごはんをたべます。', exRom: 'resutoran de hirugohan wo tabemasu.', exId: 'Saya makan siang di restoran.' },
+            { id: 'v29', cat: 'aktivitas', jp: 'いきます', rom: 'ikimasu', idn: 'Pergi', exJp: 'らいねんにほんへいきます。', exRom: 'rainen nihon e ikimasu.', exId: 'Tahun depan saya pergi ke Jepang.' },
+            { id: 'v30', cat: 'aktivitas', jp: 'かいもの', rom: 'kaimono', idn: 'Belanja', exJp: 'スーパーでかいものをします。', exRom: 'suupaa de kaimono wo shimasu.', exId: 'Saya berbelanja di supermarket.' }
+        ];
+
+        // ==================== DATA MATERI & KUIS PARTIKEL DASAR ====================
+        const PARTICLE_LESSONS = [
+            {
+                particle: 'は',
+                readAs: 'wa (ditulis ha, dibaca wa)',
+                title: 'Penanda Topik Kalimat',
+                formula: '[Topik / Subjek] + は + [Keterangan]',
+                desc: 'Menunjukkan apa atau siapa yang sedang dibicarakan dalam kalimat (sering diterjemahkan sebagai "adalah" atau "mengenai").',
+                examples: [
+                    { jp: 'わたしはがくせいです。', rom: 'watashi wa gakusei desu.', id: 'Saya adalah pelajar.' },
+                    { jp: 'きょうはあついです。', rom: 'kyou wa atsui desu.', id: 'Hari ini panas.' }
+                ],
+                tip: 'Catatan: Meskipun ditulis dengan huruf Hiragana は (ha), jika berfungsi sebagai partikel selalu dibaca "wa".'
+            },
+            {
+                particle: 'を',
+                readAs: 'o / wo',
+                title: 'Penanda Objek Langsung',
+                formula: '[Kata Benda / Objek] + を + [Kata Kerja Transitif]',
+                desc: 'Menandai objek yang dikenai langsung oleh suatu tindakan atau kata kerja (makan apa, minum apa, membaca apa).',
+                examples: [
+                    { jp: 'みずをのみます。', rom: 'mizu wo nomimasu.', id: 'Minum air.' },
+                    { jp: 'ほんをよみます。', rom: 'hon wo yomimasu.', id: 'Membaca buku.' }
+                ],
+                tip: 'Huruf を khusus digunakan hanya sebagai partikel dalam bahasa Jepang modern.'
+            },
+            {
+                particle: 'に',
+                readAs: 'ni',
+                title: 'Tujuan, Waktu Spesifik & Keberadaan',
+                formula: '[Waktu / Tujuan / Tempat Ada] + に + [Kata Kerja]',
+                desc: 'Memiliki 3 fungsi utama: menandai titik tujuan perpindahan, waktu yang spesifik (jam/hari/tanggal), dan lokasi keberadaan benda/orang.',
+                examples: [
+                    { jp: 'ろくじにおきます。', rom: 'rokuji ni okimasu.', id: 'Bangun pada jam 6.' },
+                    { jp: 'へやにねこがいます。', rom: 'heya ni neko ga imasu.', id: 'Di dalam kamar ada kucing.' }
+                ],
+                tip: 'Perbedaan に vs で: Gunakan に untuk lokasi keberadaan diam (imasu/arimasu), sedangkan で untuk lokasi melakukan aktivitas!'
+            },
+            {
+                particle: 'で',
+                readAs: 'de',
+                title: 'Tempat Aktivitas & Alat/Cara',
+                formula: '[Tempat Aksi / Alat] + で + [Kata Kerja Aksi]',
+                desc: 'Menunjukkan tempat di mana suatu kegiatan berlangsung, atau alat/bahasa/transportasi yang digunakan.',
+                examples: [
+                    { jp: 'としょかんでべんきょうします。', rom: 'toshokan de benkyou shimasu.', id: 'Belajar di perpustakaan.' },
+                    { jp: 'バスでがっこうへいきます。', rom: 'basu de gakkou e ikimasu.', id: 'Pergi ke sekolah naik bus.' }
+                ],
+                tip: 'Ingat: "Makan di restoran" memakai で (resutoran de tabemasu) karena makan adalah aktivitas aktif.'
+            },
+            {
+                particle: 'へ',
+                readAs: 'e (ditulis he, dibaca e)',
+                title: 'Arah Tujuan Perjalanan',
+                formula: '[Tempat Tujuan] + へ + [いきます / きます / かえります]',
+                desc: 'Menekankan arah menuju suatu tempat tujuan bersama kata kerja perpindahan (pergi, datang, pulang).',
+                examples: [
+                    { jp: 'にほんへいきます。', rom: 'nihon e ikimasu.', id: 'Pergi ke Jepang.' },
+                    { jp: 'うちへかえります。', rom: 'uchi e kaerimasu.', id: 'Pulang ke rumah.' }
+                ],
+                tip: 'Sama seperti は, huruf へ saat menjadi partikel selalu dibaca "e".'
+            },
+            {
+                particle: 'が',
+                readAs: 'ga',
+                title: 'Subjek Baru / Penekanan / Kata Sifat',
+                formula: '[Subjek] + が + [あります・います / すき / じょうず]',
+                desc: 'Menandai subjek yang baru diperkenalkan, subjek dari kata kerja keberadaan (ada), atau objek kesukaan/kemampuan.',
+                examples: [
+                    { jp: 'わたしはすしがすきです。', rom: 'watashi wa sushi ga suki desu.', id: 'Saya suka sushi.' },
+                    { jp: 'つくえのうえにほんがあります。', rom: 'tsukue no ue ni hon ga arimasu.', id: 'Di atas meja ada buku.' }
+                ],
+                tip: 'Perbedaan は vs が: は menyoroti informasi setelahnya (predikat), sedangkan が menyoroti subjek sebelum partikel.'
+            },
+            {
+                particle: 'の',
+                readAs: 'no',
+                title: 'Kepemilikan & Keterangan Kata Benda',
+                formula: '[Pemilik / Keterangan] + の + [Kata Benda Utama]',
+                desc: 'Menghubungkan dua kata benda untuk menyatakan kepemilikan ("milik/punya") atau keterangan asal/jenis.',
+                examples: [
+                    { jp: 'わたしのほん', rom: 'watashi no hon', id: 'Buku milik saya' },
+                    { jp: 'にほんごのせんせい', rom: 'nihongo no sensei', id: 'Guru bahasa Jepang' }
+                ],
+                tip: 'Urutannya kebalikan dari bahasa Indonesia: "Buku saya" menjadi "Saya の buku" (watashi no hon).'
+            },
+            {
+                particle: 'も',
+                readAs: 'mo',
+                title: 'Juga / Pun (Kesamaan)',
+                formula: '[Kata Benda] + も + [Predikat Sama]',
+                desc: 'Menggantikan partikel は, が, atau を untuk menyatakan arti "juga" ketika memiliki keadaan yang sama dengan sebelumnya.',
+                examples: [
+                    { jp: 'わたしもがくせいです。', rom: 'watashi mo gakusei desu.', id: 'Saya juga pelajar.' },
+                    { jp: 'これもおいしいです。', rom: 'kore mo oishii desu.', id: 'Ini juga enak.' }
+                ],
+                tip: 'Partikel も langsung menggantikan は (jangan digabung menjadi はも).'
+            },
+            {
+                particle: 'と',
+                readAs: 'to',
+                title: 'Dan (Lengkap) / Bersama',
+                formula: '[Benda A] + と + [Benda B] / [Orang] + と + [Aktivitas]',
+                desc: 'Berarti "dan" untuk menyebutkan seluruh daftar benda, atau berarti "bersama" jika diikuti orang dan kata kerja.',
+                examples: [
+                    { jp: 'パンとたまごをたべます。', rom: 'pan to tamago wo tabemasu.', id: 'Makan roti dan telur.' },
+                    { jp: 'ともだちとえいがをみます。', rom: 'tomodachi to eiga wo mimasu.', id: 'Menonton film bersama teman.' }
+                ],
+                tip: 'Jika diikuti orang (tomodachi to), artinya selalu "bersama teman".'
+            },
+            {
+                particle: 'か',
+                readAs: 'ka',
+                title: 'Penanda Kalimat Tanya',
+                formula: '[Kalimat Sopan (...desu / ...masu)] + か',
+                desc: 'Diletakkan di paling akhir kalimat untuk mengubah kalimat pernyataan menjadi kalimat tanya tanpa perlu tanda tanya (？).',
+                examples: [
+                    { jp: 'おげんきですか。', rom: 'ogenki desu ka.', id: 'Apakah Anda sehat / apa kabar?' },
+                    { jp: 'これはなんですか。', rom: 'kore wa nan desu ka.', id: 'Ini apa?' }
+                ],
+                tip: 'Dalam bahasa Jepang baku, tanda titik (。) tetap dipakai di akhir kalimat meski sudah memakai か.'
+            }
+        ];
+
+        const PARTICLE_QUIZ_BANK = [
+            {
+                before: 'わたし',
+                after: 'がくせいです。',
+                answer: 'は',
+                options: ['は', 'を', 'に', 'で'],
+                rom: 'watashi [ ? ] gakusei desu.',
+                id: 'Saya adalah seorang pelajar.',
+                explain: 'Partikel は (wa) digunakan untuk menandai topik utama kalimat ("Saya").'
+            },
+            {
+                before: 'まいあさコーヒー',
+                after: 'のみます。',
+                answer: 'を',
+                options: ['を', 'が', 'で', 'へ'],
+                rom: 'maiasa koohii [ ? ] nomimasu.',
+                id: 'Setiap pagi saya minum kopi.',
+                explain: 'Partikel を (wo) menandai objek langsung ("kopi") dari kata kerja transitif "minum" (nomimasu).'
+            },
+            {
+                before: 'としょかん',
+                after: 'べんきょうします。',
+                answer: 'で',
+                options: ['で', 'に', 'を', 'は'],
+                rom: 'toshokan [ ? ] benkyou shimasu.',
+                id: 'Saya belajar di perpustakaan.',
+                explain: 'Karena "belajar" adalah aktivitas aktif yang dilakukan di suatu tempat, gunakan partikel で (de).'
+            },
+            {
+                before: 'あしたにほん',
+                after: 'いきます。',
+                answer: 'へ',
+                options: ['へ', 'を', 'で', 'の'],
+                rom: 'ashita nihon [ ? ] ikimasu.',
+                id: 'Besok saya pergi ke Jepang.',
+                explain: 'Partikel へ (dibaca "e") menunjukkan arah tujuan bersama kata kerja perpindahan "pergi" (ikimasu).'
+            },
+            {
+                before: 'へや',
+                after: 'ねこがいます。',
+                answer: 'に',
+                options: ['に', 'で', 'を', 'と'],
+                rom: 'heya [ ? ] neko ga imasu.',
+                id: 'Di dalam kamar ada kucing.',
+                explain: 'Untuk menunjukkan lokasi keberadaan sesuatu yang diam (imasu/arimasu), gunakan partikel に (ni).'
+            },
+            {
+                before: 'これ',
+                after: 'わたしのほんです。',
+                answer: 'は',
+                options: ['は', 'を', 'に', 'と'],
+                rom: 'kore [ ? ] watashi no hon desu.',
+                id: 'Ini adalah buku milik saya.',
+                explain: 'Partikel は (wa) menandai "Ini" (kore) sebagai topik pembicaraan.'
+            },
+            {
+                before: 'あしたともだち',
+                after: 'えいがをみます。',
+                answer: 'と',
+                options: ['と', 'に', 'を', 'か'],
+                rom: 'ashita tomodachi [ ? ] eiga wo mimasu.',
+                id: 'Besok saya menonton film bersama teman.',
+                explain: 'Partikel と (to) setelah kata orang (tomodachi) berarti "bersama".'
+            },
+            {
+                before: 'わたしはすし',
+                after: 'すきです。',
+                answer: 'が',
+                options: ['が', 'を', 'で', 'へ'],
+                rom: 'watashi wa sushi [ ? ] suki desu.',
+                id: 'Saya suka sushi.',
+                explain: 'Kata sifat perasaan seperti "suka" (suki) selalu menggunakan partikel が (ga) untuk objeknya.'
+            },
+            {
+                before: 'アリさんはがくせいです。わたし',
+                after: 'がくせいです。',
+                answer: 'も',
+                options: ['も', 'を', 'で', 'に'],
+                rom: 'Ari-san wa gakusei desu. Watashi [ ? ] gakusei desu.',
+                id: 'Ari adalah pelajar. Saya juga pelajar.',
+                explain: 'Partikel も (mo) menggantikan は untuk menyatakan arti "juga".'
+            },
+            {
+                before: 'これはにほんご',
+                after: 'じしょです。',
+                answer: 'の',
+                options: ['の', 'を', 'に', 'か'],
+                rom: 'kore wa nihongo [ ? ] jisho desu.',
+                id: 'Ini adalah kamus bahasa Jepang.',
+                explain: 'Partikel の (no) menghubungkan dua kata benda ("bahasa Jepang" dan "kamus") sebagai keterangan.'
+            },
+            {
+                before: 'まいにちしちじ',
+                after: 'おきます。',
+                answer: 'に',
+                options: ['に', 'で', 'を', 'は'],
+                rom: 'mainichi shichiji [ ? ] okimasu.',
+                id: 'Setiap hari saya bangun pada jam 7.',
+                explain: 'Waktu yang spesifik seperti jam (shichiji) ditandai dengan partikel に (ni).'
+            },
+            {
+                before: 'すみません、トイレはどこです',
+                after: '。',
+                answer: 'か',
+                options: ['か', 'の', 'を', 'も'],
+                rom: 'sumimasen, toire wa doko desu [ ? ].',
+                id: 'Permisi, toiletnya ada di sebelah mana?',
+                explain: 'Partikel か (ka) di akhir kalimat berfungsi mengubah kalimat menjadi pertanyaan.'
+            }
+        ];
+
+        // ==================== STATE APLIKASI ====================
+        let state = {
+            category: 'gojuon',     // 'gojuon' | 'dakuon' | 'all'
+            direction: 'hira-to-rom', // 'hira-to-rom' | 'rom-to-hira'
+            mode: 'choice',           // 'choice' | 'type'
+            soundEnabled: true,
+            chartFilter: 'gojuon',
+            selectedModalItem: null,
+            vocabFilter: 'all',
+            vocabQuizCat: 'all',
+            vocabQuizDir: 'jp-to-id',
+
+            // State Kuis Aktif (Huruf)
+            quiz: {
+                questions: [],
+                currentIndex: 0,
+                score: 0,
+                streak: 0,
+                maxStreak: 0,
+                lives: 3,
+                maxLives: 3,
+                correctCount: 0,
+                wrongAnswers: [],
+                answered: false
+            },
+
+            // State Kuis Kosakata
+            vquiz: {
+                questions: [],
+                currentIndex: 0,
+                score: 0,
+                streak: 0,
+                maxStreak: 0,
+                lives: 3,
+                maxLives: 3,
+                correctCount: 0,
+                wrongAnswers: [],
+                answered: false,
+                pool: []
+            },
+
+            // State Kuis Partikel
+            pquiz: {
+                questions: [],
+                currentIndex: 0,
+                score: 0,
+                answered: false
+            }
+        };
+
+        // ==================== INISIALISASI & AUDIO ====================
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            renderChart('gojuon');
+            renderVocabCategories();
+            renderVocabList();
+            renderParticleLessons();
+        });
+
+        // Efek suara sintetis dengan Tone.js
+        function playSfx(type) {
+            if (!state.soundEnabled || typeof Tone === 'undefined') return;
+            try {
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                const synth = new Tone.Synth({
+                    oscillator: { type: 'sine' },
+                    envelope: { attack: 0.01, decay: 0.15, sustain: 0, release: 0.1 }
+                }).toDestination();
+
+                if (type === 'correct') {
+                    synth.triggerAttackRelease('C5', '16n');
+                    setTimeout(() => synth.triggerAttackRelease('E5', '16n'), 75);
+                    setTimeout(() => synth.triggerAttackRelease('G5', '8n'), 150);
+                } else if (type === 'wrong') {
+                    synth.oscillator.type = 'triangle';
+                    synth.triggerAttackRelease('E3', '8n');
+                    setTimeout(() => synth.triggerAttackRelease('C3', '4n'), 120);
+                } else if (type === 'click') {
+                    synth.triggerAttackRelease('A4', '32n');
+                }
+            } catch (e) {
+                // Abaikan error audio jika browser memblokir autoplay
+            }
+        }
+
+        // Web Speech API (Bahasa Jepang ja-JP)
+        function speakJapanese(text) {
+            if (!('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'ja-JP';
+            utterance.rate = 0.85; // Sedikit lebih lambat agar jelas untuk pembelajar
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function toggleSound() {
+            state.soundEnabled = !state.soundEnabled;
+            const btn = document.getElementById('btn-sound-toggle');
+            btn.innerHTML = state.soundEnabled
+                ? '<i data-lucide="volume-2" class="w-5 h-5"></i>'
+                : '<i data-lucide="volume-x" class="w-5 h-5 text-rose-200"></i>';
+            lucide.createIcons();
+        }
+
+        // ==================== NAVIGASI TAB ====================
+        function switchTab(tabName) {
+            playSfx('click');
+            const views = [
+                'view-home', 'view-quiz', 'view-result', 'view-chart',
+                'view-vocab', 'view-vocab-quiz-setup', 'view-vocab-quiz', 'view-vocab-result',
+                'view-particles', 'view-particle-quiz'
+            ];
+            views.forEach(v => document.getElementById(v).classList.add('hidden'));
+
+            const bottomNav = document.getElementById('bottom-nav');
+            const activeQuizzes = ['quiz', 'vocab-quiz', 'particle-quiz'];
+            if (activeQuizzes.includes(tabName)) {
+                bottomNav.classList.add('hidden');
+            } else {
+                bottomNav.classList.remove('hidden');
+            }
+
+            // Reset style tombol navigasi bawah
+            const navIds = ['nav-home', 'nav-chart', 'nav-vocab', 'nav-particles'];
+            navIds.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.className = 'flex flex-col items-center justify-center gap-1 text-stone-400 hover:text-stone-600 font-semibold text-[11px] py-1.5 rounded-xl transition';
+                }
+            });
+
+            const activeClass = 'flex flex-col items-center justify-center gap-1 text-rose-600 font-bold text-[11px] py-1.5 rounded-xl transition';
+
+            if (tabName === 'home') {
+                document.getElementById('view-home').classList.remove('hidden');
+                document.getElementById('nav-home').className = activeClass;
+            } else if (tabName === 'chart') {
+                document.getElementById('view-chart').classList.remove('hidden');
+                document.getElementById('nav-chart').className = activeClass;
+            } else if (tabName === 'vocab') {
+                document.getElementById('view-vocab').classList.remove('hidden');
+                document.getElementById('nav-vocab').className = activeClass;
+            } else if (tabName === 'vocab-quiz-setup') {
+                renderVocabQuizSetup();
+                document.getElementById('view-vocab-quiz-setup').classList.remove('hidden');
+                document.getElementById('nav-vocab').className = activeClass;
+            } else if (tabName === 'particles') {
+                document.getElementById('view-particles').classList.remove('hidden');
+                document.getElementById('nav-particles').className = activeClass;
+            } else {
+                document.getElementById(`view-${tabName}`).classList.remove('hidden');
+            }
+            lucide.createIcons();
+        }
+
+        function nextQuestion() {
+            playSfx('click');
+            const qState = state.quiz;
+
+            if (qState.lives <= 0 || qState.currentIndex + 1 >= qState.questions.length) {
+                showQuizResult();
+                return;
+            }
+
+            qState.currentIndex += 1;
+            renderQuizQuestion();
+        }
+
+        function speakCurrentQuestion() {
+            const currentItem = state.quiz.questions[state.quiz.currentIndex];
+            if (currentItem) {
+                speakJapanese(currentItem.kana);
+            }
+        }
+
+        // ==================== HASIL AKHIR KUIS ====================
+        function showQuizResult() {
+            const qState = state.quiz;
+            const totalAnswered = qState.currentIndex + 1;
+            const accuracy = Math.round((qState.correctCount / totalAnswered) * 100);
+
+            document.getElementById('res-score').textContent = qState.score;
+            document.getElementById('res-accuracy').textContent = `${accuracy}%`;
+            document.getElementById('res-streak').textContent = qState.maxStreak;
+
+            const titleEl = document.getElementById('result-title');
+            const subtitleEl = document.getElementById('result-subtitle');
+            const iconEl = document.getElementById('result-icon');
+
+            if (qState.lives <= 0) {
+                titleEl.textContent = 'Kesempatan Habis!';
+                subtitleEl.textContent = 'Jangan menyerah, pelajari huruf yang salah di bawah ini.';
+                iconEl.setAttribute('data-lucide', 'heart-crack');
+            } else if (accuracy >= 80) {
+                titleEl.textContent = 'Sugoi! Hebat Sekali!';
+                subtitleEl.textContent = 'Penguasaan huruf Hiragana kamu sangat baik.';
+                iconEl.setAttribute('data-lucide', 'trophy');
+            } else {
+                titleEl.textContent = 'Latihan Selesai!';
+                subtitleEl.textContent = 'Terus berlatih agar semakin hafal semua huruf.';
+                iconEl.setAttribute('data-lucide', 'sparkles');
+            }
+
+            // Render Daftar Huruf Salah
+            const wrongBadge = document.getElementById('wrong-count-badge');
+            const wrongContainer = document.getElementById('wrong-list-container');
+            wrongBadge.textContent = `${qState.wrongAnswers.length} Huruf`;
+
+            if (qState.wrongAnswers.length === 0) {
+                wrongContainer.innerHTML = `
+                    <div class="text-center py-6 text-stone-500 text-xs">
+                        <div class="text-2xl mb-1">🎉</div>
+                        Sempurna! Tidak ada huruf yang salah dijawab.
+                    </div>
+                `;
+            } else {
+                wrongContainer.innerHTML = qState.wrongAnswers.map(item => `
+                    <div onclick="speakJapanese('${item.kana}')" class="flex items-center justify-between bg-white p-3 rounded-2xl border border-stone-200 hover:border-rose-300 cursor-pointer transition">
+                        <div class="flex items-center gap-3">
+                            <span class="w-10 h-10 bg-rose-50 text-rose-600 font-jp font-black text-xl rounded-xl flex items-center justify-center">
+                                ${item.kana}
+                            </span>
+                            <div>
+                                <div class="font-bold text-sm text-stone-800">Bacaan: <span class="text-rose-600">${item.romaji}</span></div>
+                                <div class="text-[11px] text-stone-400">Contoh: ${item.wordJp} (${item.meaning})</div>
+                            </div>
+                        </div>
+                        <button class="p-2 text-stone-400 hover:text-rose-600">
+                            <i data-lucide="volume-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                `).join('');
+            }
+
+            switchTab('result');
+            lucide.createIcons();
+        }
+
+        // ==================== MODAL KONFIRMASI KELUAR ====================
+        function quitQuizPrompt() {
+            document.getElementById('quit-modal').classList.remove('hidden');
+        }
+        function closeQuitModal() {
+            document.getElementById('quit-modal').classList.add('hidden');
+        }
+        function confirmQuitQuiz() {
+            closeQuitModal();
+            switchTab('home');
+        }
+
+        // ==================== TABEL REFERENSI HIRAGANA ====================
+        function filterChart(type) {
+            playSfx('click');
+            state.chartFilter = type;
+
+            const btnGojuon = document.getElementById('chart-tab-gojuon');
+            const btnDakuon = document.getElementById('chart-tab-dakuon');
+
+            if (type === 'gojuon') {
+                btnGojuon.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-rose-600 shadow-sm transition';
+                btnDakuon.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-stone-500 transition';
+            } else {
+                btnDakuon.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-rose-600 shadow-sm transition';
+                btnGojuon.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-stone-500 transition';
+            }
+
+            renderChart(type);
+        }
+
+        function renderChart(type) {
+            const grid = document.getElementById('hiragana-grid');
+            const items = HIRAGANA_DATA.filter(d => d.cat === type);
+            const maxRow = type === 'gojuon' ? 10 : 4;
+
+            let html = '';
+            // Header Vokal (a, i, u, e, o)
+            const vowels = ['A', 'I', 'U', 'E', 'O'];
+            vowels.forEach(v => {
+                html += `<div class="text-center text-[10px] font-extrabold text-stone-400 py-1">${v}</div>`;
+            });
+
+            // Isi Sel Grid berdasarkan koordinat row & col agar posisi kosong (seperti yi, ye, wu) tetap rapi
+            for (let r = 0; r <= maxRow; r++) {
+                for (let c = 0; c < 5; c++) {
+                    const found = items.find(i => i.row === r && i.col === c);
+                    if (found) {
+                        html += `
+                            <button onclick="openCharModal('${found.kana}')"
+                                class="bg-white hover:bg-rose-50 active:scale-95 border border-stone-200 hover:border-rose-400 rounded-2xl p-2 flex flex-col items-center justify-center shadow-2xs transition group">
+                                <span class="font-jp font-bold text-2xl text-stone-800 group-hover:text-rose-600 transition">${found.kana}</span>
+                                <span class="text-[11px] font-semibold text-stone-400 group-hover:text-rose-500 mt-0.5">${found.romaji}</span>
+                            </button>
+                        `;
+                    } else {
+                        html += `<div class="rounded-2xl bg-stone-100/50 border border-dashed border-stone-200/70"></div>`;
+                    }
+                }
+            }
+
+            grid.innerHTML = html;
+        }
+
+        // ==================== MODAL DETAIL HURUF ====================
+        function openCharModal(kana) {
+            const item = HIRAGANA_DATA.find(d => d.kana === kana);
+            if (!item) return;
+
+            state.selectedModalItem = item;
+            speakJapanese(item.kana);
+
+            document.getElementById('modal-category-badge').textContent =
+                item.cat === 'gojuon' ? 'Gojuon (Dasar)' : 'Dakuon / Handakuon';
+            document.getElementById('modal-kana').textContent = item.kana;
+            document.getElementById('modal-romaji').textContent = item.romaji;
+            document.getElementById('modal-word-jp').textContent = item.wordJp;
+            document.getElementById('modal-word-romaji').textContent = item.wordRom;
+            document.getElementById('modal-word-meaning').textContent = item.meaning;
+
+            document.getElementById('char-modal').classList.remove('hidden');
+        }
+
+        function closeCharModal(event) {
+            if (!event || event.target.id === 'char-modal') {
+                document.getElementById('char-modal').classList.add('hidden');
+            }
+        }
+
+        function speakModalKana() {
+            if (state.selectedModalItem) {
+                speakJapanese(state.selectedModalItem.kana);
+            }
+        }
+
+        function speakModalWord() {
+            if (state.selectedModalItem) {
+                speakJapanese(state.selectedModalItem.wordJp);
+            }
+        }
+
+        // ==================== FITUR 1: KAMUS KOSAKATA SEHARI-HARI ====================
+        function renderVocabCategories() {
+            const container = document.getElementById('vocab-category-pills');
+            container.innerHTML = VOCAB_CATEGORIES.map(cat => {
+                const isActive = state.vocabFilter === cat.id;
+                return `
+                    <button onclick="setVocabFilter('${cat.id}')"
+                        class="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ${
+                            isActive
+                            ? 'bg-rose-600 text-white shadow-xs'
+                            : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+                        }">
+                        ${cat.label}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function setVocabFilter(catId) {
+            playSfx('click');
+            state.vocabFilter = catId;
+            renderVocabCategories();
+            renderVocabList();
+        }
+
+        function renderVocabList() {
+            const query = (document.getElementById('vocab-search-input')?.value || '').trim().toLowerCase();
+            const container = document.getElementById('vocab-list-container');
+
+            const filtered = VOCAB_DATA.filter(item => {
+                const matchCat = state.vocabFilter === 'all' || item.cat === state.vocabFilter;
+                const matchQuery = !query ||
+                    item.jp.includes(query) ||
+                    item.rom.toLowerCase().includes(query) ||
+                    item.idn.toLowerCase().includes(query);
+                return matchCat && matchQuery;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-10 bg-stone-50 rounded-3xl border border-stone-200">
+                        <p class="text-sm font-bold text-stone-600">Kosakata tidak ditemukan</p>
+                        <p class="text-xs text-stone-400 mt-1">Coba kata kunci atau kategori lain.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(item => {
+                const catObj = VOCAB_CATEGORIES.find(c => c.id === item.cat);
+                return `
+                    <div class="bg-white border border-stone-200 hover:border-rose-300 rounded-3xl p-4 shadow-2xs space-y-3 transition">
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <span class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 bg-stone-100 text-stone-500 rounded-md mb-1">
+                                    ${catObj ? catObj.label : ''}
+                                </span>
+                                <div class="font-jp font-black text-2xl text-stone-800 leading-snug">${item.jp}</div>
+                                <div class="text-xs font-bold text-rose-600">${item.rom}</div>
+                                <div class="text-sm font-semibold text-stone-700 mt-0.5">${item.idn}</div>
+                            </div>
+                            <button onclick="speakJapanese('${item.jp}')" class="p-2.5 bg-rose-50 hover:bg-rose-100 active:scale-90 text-rose-600 rounded-2xl transition shrink-0" title="Dengar Kosakata">
+                                <i data-lucide="volume-2" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+
+                        <!-- Contoh Kalimat -->
+                        <div class="bg-stone-50 rounded-2xl p-3 border border-stone-100 flex items-center justify-between gap-2">
+                            <div class="space-y-0.5">
+                                <div class="text-[10px] font-bold uppercase text-stone-400">Contoh Kalimat</div>
+                                <div class="font-jp font-bold text-sm text-stone-800">${item.exJp}</div>
+                                <div class="text-[11px] font-medium text-rose-600">${item.exRom}</div>
+                                <div class="text-xs text-stone-600">"${item.exId}"</div>
+                            </div>
+                            <button onclick="speakJapanese('${item.exJp}')" class="p-2 bg-white hover:bg-rose-50 text-stone-500 hover:text-rose-600 border border-stone-200 rounded-xl transition shrink-0" title="Dengar Contoh Kalimat">
+                                <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        // ==================== FITUR 2: KUIS KOSAKATA ====================
+        function renderVocabQuizSetup() {
+            const container = document.getElementById('vocab-quiz-cat-list');
+            container.innerHTML = VOCAB_CATEGORIES.map(cat => {
+                const count = cat.id === 'all' ? VOCAB_DATA.length : VOCAB_DATA.filter(v => v.cat === cat.id).length;
+                const isSelected = state.vocabQuizCat === cat.id;
+                return `
+                    <button type="button" onclick="selectVocabQuizCat('${cat.id}')"
+                        class="p-3 rounded-2xl border-2 text-left flex items-center justify-between transition ${
+                            isSelected ? 'border-rose-500 bg-rose-50/60' : 'border-stone-200 bg-white hover:border-stone-300'
+                        }">
+                        <span class="text-xs font-bold ${isSelected ? 'text-rose-700' : 'text-stone-700'}">${cat.label}</span>
+                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${isSelected ? 'bg-rose-100 text-rose-700' : 'bg-stone-100 text-stone-500'}">${count} Kata</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectVocabQuizCat(catId) {
+            playSfx('click');
+            state.vocabQuizCat = catId;
+            renderVocabQuizSetup();
+        }
+
+        function selectVocabDirection(dir) {
+            playSfx('click');
+            state.vocabQuizDir = dir;
+            document.querySelectorAll('.vdir-btn').forEach(btn => {
+                const isSelected = btn.dataset.vdir === dir;
+                btn.className = isSelected
+                    ? 'vdir-btn p-3 rounded-2xl border-2 border-rose-500 bg-rose-50/60 text-xs font-bold text-rose-700 text-center transition'
+                    : 'vdir-btn p-3 rounded-2xl border-2 border-stone-200 bg-white text-xs font-semibold text-stone-600 text-center transition';
+            });
+        }
+
+        function startVocabQuiz() {
+            playSfx('click');
+            const pool = state.vocabQuizCat === 'all'
+                ? VOCAB_DATA
+                : VOCAB_DATA.filter(v => v.cat === state.vocabQuizCat);
+
+            const questions = shuffleArray(pool).slice(0, Math.min(12, pool.length));
+            state.vquiz = {
+                questions,
+                currentIndex: 0,
+                score: 0,
+                streak: 0,
+                maxStreak: 0,
+                lives: 3,
+                maxLives: 3,
+                correctCount: 0,
+                wrongAnswers: [],
+                answered: false,
+                pool
+            };
+
+            switchTab('vocab-quiz');
+            renderVocabQuizQuestion();
+        }
+
+        function renderVocabQuizQuestion() {
+            const vq = state.vquiz;
+            const current = vq.questions[vq.currentIndex];
+            vq.answered = false;
+
+            // Lives
+            const livesEl = document.getElementById('vquiz-lives');
+            livesEl.innerHTML = Array.from({ length: vq.maxLives }, (_, i) =>
+                `<i data-lucide="heart" class="w-5 h-5 ${i < vq.lives ? 'text-rose-500 fill-rose-500' : 'text-stone-300'}"></i>`
+            ).join('');
+
+            document.getElementById('vquiz-progress-text').textContent = `${vq.currentIndex + 1}/${vq.questions.length}`;
+            document.getElementById('vquiz-streak').textContent = vq.streak;
+            document.getElementById('vquiz-score').textContent = vq.score;
+            document.getElementById('vquiz-progress-bar').style.width = `${Math.max(8, (vq.currentIndex / vq.questions.length) * 100)}%`;
+
+            const card = document.getElementById('vquiz-card');
+            card.className = 'bg-white border-2 border-stone-200 rounded-3xl p-5 flex flex-col items-center justify-center relative shadow-sm my-auto min-h-[200px] text-center transition-all';
+            document.getElementById('vquiz-feedback').classList.add('hidden');
+            document.getElementById('vquiz-next-btn').classList.add('hidden');
+
+            const isJpToId = state.vocabQuizDir === 'jp-to-id';
+            const mainEl = document.getElementById('vquiz-question-main');
+            const subEl = document.getElementById('vquiz-question-sub');
+            const instEl = document.getElementById('vquiz-instruction');
+
+            if (isJpToId) {
+                instEl.textContent = 'Pilih Arti Bahasa Indonesia';
+                mainEl.textContent = current.jp;
+                mainEl.className = 'font-jp font-black text-3xl sm:text-4xl text-stone-800 my-1 leading-snug';
+                subEl.textContent = current.rom;
+                subEl.classList.remove('hidden');
+                setTimeout(() => speakJapanese(current.jp), 200);
+            } else {
+                instEl.textContent = 'Pilih Bahasa Jepangnya';
+                mainEl.textContent = current.idn;
+                mainEl.className = 'font-sans font-extrabold text-xl sm:text-2xl text-rose-600 my-1 leading-snug';
+                subEl.classList.add('hidden');
+            }
+
+            // 4 Pilihan Jawaban
+            const distractors = shuffleArray(VOCAB_DATA.filter(v => v.id !== current.id)).slice(0, 3);
+            const options = shuffleArray([current, ...distractors]);
+
+            document.getElementById('vquiz-options').innerHTML = options.map(opt => {
+                if (isJpToId) {
+                    return `
+                        <button type="button" onclick="handleVocabAnswer('${opt.id}')" data-vid="${opt.id}"
+                            class="vchoice-btn py-3.5 px-4 bg-white hover:bg-stone-50 active:scale-[0.98] border-2 border-stone-200 hover:border-rose-400 rounded-2xl text-stone-800 font-bold text-sm text-left transition">
+                            ${opt.idn}
+                        </button>
+                    `;
+                } else {
+                    return `
+                        <button type="button" onclick="handleVocabAnswer('${opt.id}')" data-vid="${opt.id}"
+                            class="vchoice-btn py-3 px-4 bg-white hover:bg-stone-50 active:scale-[0.98] border-2 border-stone-200 hover:border-rose-400 rounded-2xl text-left flex items-center justify-between transition">
+                            <span class="font-jp font-bold text-lg text-stone-800">${opt.jp}</span>
+                            <span class="text-xs font-semibold text-stone-400">${opt.rom}</span>
+                        </button>
+                    `;
+                }
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function handleVocabAnswer(selectedId) {
+            const vq = state.vquiz;
+            if (vq.answered) return;
+            vq.answered = true;
+
+            const current = vq.questions[vq.currentIndex];
+            const isCorrect = selectedId === current.id;
+            speakJapanese(current.jp);
+
+            document.querySelectorAll('.vchoice-btn').forEach(btn => {
+                btn.disabled = true;
+                if (btn.dataset.vid === current.id) {
+                    btn.className = 'vchoice-btn py-3.5 px-4 bg-emerald-500 border-2 border-emerald-600 rounded-2xl text-white font-bold text-sm text-left shadow-md transition';
+                } else if (btn.dataset.vid === selectedId && !isCorrect) {
+                    btn.className = 'vchoice-btn py-3.5 px-4 bg-rose-500 border-2 border-rose-600 rounded-2xl text-white font-bold text-sm text-left transition';
+                } else {
+                    btn.classList.add('opacity-40');
+                }
+            });
+
+            const card = document.getElementById('vquiz-card');
+            const fb = document.getElementById('vquiz-feedback');
+            fb.classList.remove('hidden');
+
+            if (isCorrect) {
+                playSfx('correct');
+                vq.streak += 1;
+                if (vq.streak > vq.maxStreak) vq.maxStreak = vq.streak;
+                vq.correctCount += 1;
+                const pts = 10 + Math.min(vq.streak * 2, 20);
+                vq.score += pts;
+
+                card.classList.replace('border-stone-200', 'border-emerald-400');
+                fb.className = 'mt-3 px-4 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 bg-emerald-100 text-emerald-800 animate-pop';
+                fb.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4"></i> Tepat! +${pts} Poin`;
+            } else {
+                playSfx('wrong');
+                vq.streak = 0;
+                vq.lives -= 1;
+                document.getElementById('vquiz-lives').innerHTML = Array.from({ length: vq.maxLives }, (_, i) =>
+                    `<i data-lucide="heart" class="w-5 h-5 ${i < vq.lives ? 'text-rose-500 fill-rose-500' : 'text-stone-300'}"></i>`
+                ).join('');
+
+                if (!vq.wrongAnswers.some(w => w.id === current.id)) {
+                    vq.wrongAnswers.push(current);
+                }
+
+                card.classList.replace('border-stone-200', 'border-rose-400');
+                card.classList.add('animate-shake');
+                fb.className = 'mt-3 px-4 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 bg-rose-100 text-rose-800 animate-pop';
+                fb.innerHTML = `<i data-lucide="x-circle" class="w-4 h-4"></i> Kurang tepat! (${current.jp} = ${current.idn})`;
+            }
+
+            document.getElementById('vquiz-streak').textContent = vq.streak;
+            document.getElementById('vquiz-score').textContent = vq.score;
+
+            const nextBtn = document.getElementById('vquiz-next-btn');
+            nextBtn.classList.remove('hidden');
+            nextBtn.innerHTML = (vq.lives <= 0 || vq.currentIndex + 1 >= vq.questions.length)
+                ? `Lihat Hasil Kuis <i data-lucide="award" class="w-5 h-5"></i>`
+                : `Soal Berikutnya <i data-lucide="arrow-right" class="w-5 h-5"></i>`;
+            lucide.createIcons();
+        }
+
+        function nextVocabQuestion() {
+            playSfx('click');
+            const vq = state.vquiz;
+            if (vq.lives <= 0 || vq.currentIndex + 1 >= vq.questions.length) {
+                showVocabQuizResult();
+                return;
+            }
+            vq.currentIndex += 1;
+            renderVocabQuizQuestion();
+        }
+
+        function speakCurrentVocabQuestion() {
+            const current = state.vquiz.questions[state.vquiz.currentIndex];
+            if (current) speakJapanese(current.jp);
+        }
+
+        function quitVocabQuizPrompt() {
+            switchTab('vocab');
+        }
+
+        function showVocabQuizResult() {
+            const vq = state.vquiz;
+            const totalAnswered = vq.currentIndex + 1;
+            const accuracy = Math.round((vq.correctCount / totalAnswered) * 100);
+
+            document.getElementById('vres-score').textContent = vq.score;
+            document.getElementById('vres-accuracy').textContent = `${accuracy}%`;
+            document.getElementById('vres-streak').textContent = vq.maxStreak;
+            document.getElementById('vw-count-badge').textContent = `${vq.wrongAnswers.length} Kata`;
+
+            const container = document.getElementById('vw-list-container');
+            if (vq.wrongAnswers.length === 0) {
+                container.innerHTML = `<div class="text-center py-6 text-xs text-stone-500">🎉 Luar biasa! Semua kosakata terjawab benar.</div>`;
+            } else {
+                container.innerHTML = vq.wrongAnswers.map(item => `
+                    <div onclick="speakJapanese('${item.jp}')" class="flex items-center justify-between bg-white p-3 rounded-2xl border border-stone-200 hover:border-rose-300 cursor-pointer transition">
+                        <div>
+                            <div class="font-jp font-bold text-base text-stone-800">${item.jp} <span class="font-sans text-xs text-rose-600">(${item.rom})</span></div>
+                            <div class="text-xs text-stone-500">${item.idn}</div>
+                        </div>
+                        <i data-lucide="volume-2" class="w-4 h-4 text-stone-400"></i>
+                    </div>
+                `).join('');
+            }
+
+            switchTab('vocab-result');
+            lucide.createIcons();
+        }
+
+        // ==================== FITUR 3: MATERI & KUIS PARTIKEL ====================
+        function renderParticleLessons() {
+            const container = document.getElementById('particle-list-container');
+            container.innerHTML = PARTICLE_LESSONS.map(item => `
+                <article class="bg-white border border-stone-200 rounded-3xl p-4 shadow-2xs space-y-3">
+                    <!-- Header Kartu Partikel -->
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-14 h-14 bg-rose-600 text-white rounded-2xl flex items-center justify-center font-jp font-black text-3xl shadow-sm shrink-0">
+                            ${item.particle}
+                        </div>
+                        <div>
+                            <div class="text-[11px] font-bold text-rose-600 uppercase tracking-wide">Dibaca: ${item.readAs}</div>
+                            <h3 class="font-extrabold text-base text-stone-800 leading-tight">${item.title}</h3>
+                        </div>
+                    </div>
+
+                    <!-- Rumus Pola Kalimat -->
+                    <div class="bg-stone-900 text-stone-100 px-3.5 py-2 rounded-xl text-xs font-mono">
+                        Pola: <span class="text-rose-300 font-bold">${item.formula}</span>
+                    </div>
+
+                    <!-- Penjelasan Fungsi -->
+                    <p class="text-xs text-stone-600 leading-relaxed">${item.desc}</p>
+
+                    <!-- 2 Contoh Kalimat -->
+                    <div class="space-y-2">
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-stone-400">Contoh Kalimat</div>
+                        ${item.examples.map(ex => `
+                            <div class="bg-stone-50 border border-stone-100 rounded-2xl p-2.5 flex items-center justify-between gap-2">
+                                <div>
+                                    <div class="font-jp font-bold text-sm text-stone-800">${ex.jp}</div>
+                                    <div class="text-[11px] font-medium text-rose-600">${ex.rom}</div>
+                                    <div class="text-xs text-stone-600">${ex.id}</div>
+                                </div>
+                                <button onclick="speakJapanese('${ex.jp}')" class="p-2 bg-white hover:bg-rose-50 text-rose-600 border border-stone-200 rounded-xl transition shrink-0" title="Dengar Kalimat">
+                                    <i data-lucide="volume-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <!-- Tips / Catatan Perbedaan -->
+                    <div class="bg-amber-50/80 border border-amber-200/80 rounded-2xl p-3 flex items-start gap-2 text-amber-900 text-[11px] leading-relaxed">
+                        <i data-lucide="lightbulb" class="w-4 h-4 text-amber-500 shrink-0 mt-0.5"></i>
+                        <span>${item.tip}</span>
+                    </div>
+                </article>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function startParticleQuiz() {
+            playSfx('click');
+            state.pquiz = {
+                questions: shuffleArray(PARTICLE_QUIZ_BANK).slice(0, 10),
+                currentIndex: 0,
+                score: 0,
+                answered: false
+            };
+            switchTab('particle-quiz');
+            renderParticleQuestion();
+        }
+
+        function renderParticleQuestion() {
+            const pq = state.pquiz;
+            const current = pq.questions[pq.currentIndex];
+            pq.answered = false;
+
+            document.getElementById('pquiz-progress-text').textContent = `${pq.currentIndex + 1}/${pq.questions.length}`;
+            document.getElementById('pquiz-score').textContent = pq.score;
+            document.getElementById('pquiz-progress-bar').style.width = `${Math.max(10, (pq.currentIndex / pq.questions.length) * 100)}%`;
+
+            const card = document.getElementById('pquiz-card');
+            card.className = 'bg-white border-2 border-stone-200 rounded-3xl p-5 flex flex-col justify-center relative shadow-sm my-auto space-y-3 transition-all';
+
+            document.getElementById('pquiz-sentence-jp').innerHTML =
+                `${current.before}<span id="pquiz-blank-slot" class="inline-block px-3 py-0.5 mx-1 bg-rose-100 border-2 border-dashed border-rose-400 text-rose-600 rounded-xl">？</span>${current.after}`;
+            document.getElementById('pquiz-sentence-rom').textContent = current.rom;
+            document.getElementById('pquiz-sentence-id').textContent = `"${current.id}"`;
+
+            document.getElementById('pquiz-explanation-box').classList.add('hidden');
+            document.getElementById('pquiz-next-btn').classList.add('hidden');
+
+            const opts = shuffleArray(current.options);
+            document.getElementById('pquiz-options').innerHTML = opts.map(p => `
+                <button type="button" onclick="handleParticleAnswer('${p}')" data-part="${p}"
+                    class="pchoice-btn py-4 bg-white hover:bg-stone-50 active:scale-[0.97] border-2 border-stone-200 hover:border-rose-400 rounded-2xl font-jp font-black text-2xl text-stone-800 shadow-2xs transition">
+                    ${p}
+                </button>
+            `).join('');
+        }
+
+        function handleParticleAnswer(selectedParticle) {
+            const pq = state.pquiz;
+            if (pq.answered) return;
+            pq.answered = true;
+
+            const current = pq.questions[pq.currentIndex];
+            const isCorrect = selectedParticle === current.answer;
+            const fullSentence = `${current.before}${current.answer}${current.after}`;
+            speakJapanese(fullSentence);
+
+            // Isi slot kosong dengan jawaban benar
+            const slot = document.getElementById('pquiz-blank-slot');
+            if (slot) {
+                slot.textContent = current.answer;
+                slot.className = 'inline-block px-3 py-0.5 mx-1 bg-emerald-100 border-2 border-emerald-500 text-emerald-700 rounded-xl';
+            }
+
+            document.querySelectorAll('.pchoice-btn').forEach(btn => {
+                btn.disabled = true;
+                if (btn.dataset.part === current.answer) {
+                    btn.className = 'pchoice-btn py-4 bg-emerald-500 border-2 border-emerald-600 rounded-2xl font-jp font-black text-2xl text-white shadow-md transition';
+                } else if (btn.dataset.part === selectedParticle && !isCorrect) {
+                    btn.className = 'pchoice-btn py-4 bg-rose-500 border-2 border-rose-600 rounded-2xl font-jp font-black text-2xl text-white transition';
+                } else {
+                    btn.classList.add('opacity-40');
+                }
+            });
+
+            const explainBox = document.getElementById('pquiz-explanation-box');
+            explainBox.classList.remove('hidden');
+
+            if (isCorrect) {
+                playSfx('correct');
+                pq.score += 10;
+                document.getElementById('pquiz-score').textContent = pq.score;
+                explainBox.className = 'p-3.5 rounded-2xl text-xs leading-relaxed bg-emerald-50 border border-emerald-200 text-emerald-900 animate-pop';
+                explainBox.innerHTML = `<strong class="font-extrabold text-emerald-700">✓ Benar (+10 Poin):</strong> ${current.explain}`;
+            } else {
+                playSfx('wrong');
+                explainBox.className = 'p-3.5 rounded-2xl text-xs leading-relaxed bg-rose-50 border border-rose-200 text-rose-900 animate-pop';
+                explainBox.innerHTML = `<strong class="font-extrabold text-rose-700">✕ Kurang Tepat (Jawaban: ${current.answer}):</strong> ${current.explain}`;
+            }
+
+            const nextBtn = document.getElementById('pquiz-next-btn');
+            nextBtn.classList.remove('hidden');
+            nextBtn.innerHTML = (pq.currentIndex + 1 >= pq.questions.length)
+                ? `Selesai & Kembali ke Materi <i data-lucide="check-circle" class="w-5 h-5"></i>`
+                : `Soal Berikutnya <i data-lucide="arrow-right" class="w-5 h-5"></i>`;
+            lucide.createIcons();
+        }
+
+        function nextParticleQuestion() {
+            playSfx('click');
+            const pq = state.pquiz;
+            if (pq.currentIndex + 1 >= pq.questions.length) {
+                switchTab('particles');
+                return;
+            }
+            pq.currentIndex += 1;
+            renderParticleQuestion();
+        }
+
+        function speakCurrentParticleSentence() {
+            const current = state.pquiz.questions[state.pquiz.currentIndex];
+            if (current) {
+                speakJapanese(`${current.before}${current.answer}${current.after}`);
+            }
+        }
+    </script>
+</body>
+</html>
